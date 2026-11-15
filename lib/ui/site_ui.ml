@@ -83,12 +83,59 @@ let snippet_card (s : Snippet_catalog.snippet) : Dom.node =
         ];
     ]
 
-let nav_link_node (item : Site_config.nav_item) =
-  let target = Site_config.href item.path in
-  Dom.a
-    ~href:target
-    ~prefetch:true
+let accent_card ~(accent : string) ~(tag : string) ~(title : string) ~(subtitle : string) (children : Dom.node list) : Dom.node =
+  let variant : Components.variant =
+    match accent with
+    | "emerald" -> Components.Success
+    | "amber" -> Components.Warning
+    | "rose" -> Components.Danger
+    | _ -> Components.Primary
+  in
+  let border_c =
+    match accent with
+    | "emerald" -> Palette.emerald_600
+    | "violet" -> Palette.violet_500
+    | "amber" -> Palette.amber_500
+    | "rose" -> Palette.rose_500
+    | _ -> Palette.sky_600
+  in
+  Dom.div
+    ~attrs:[ Dom.attr "data-qp-accent-card" accent; Dom.attr "data-q-spotlight" "1" ]
     ~style:
+      Style.[
+        p 20;
+        rounded_xl;
+        bg Palette.slate_900;
+        border ~width:1 ~color:border_c ();
+        flex_col;
+        gap 12;
+      ]
+    [
+      div ~style:Style.[ flex_row; justify_between; items_center; gap 10 ] [
+        span ~style:Style.[ text_base; bold; color Palette.slate_100 ] [ text title ];
+        badge ~variant tag;
+      ];
+      p ~style:Style.[ text_sm; color Palette.slate_300; m 0 ] [ text subtitle ];
+      div ~style:Style.[ flex_col; gap 10 ] children;
+    ]
+
+let nav_link_node ~(active_id : string) (item : Site_config.nav_item) =
+  let target = Site_config.href item.path in
+  let is_cur = item.id = active_id in
+  let link_style =
+    if is_cur then
+      Style.[
+        px 12;
+        py 6;
+        rounded_md;
+        bg Palette.sky_500;
+        color Palette.slate_950;
+        text_sm;
+        bold;
+        no_underline;
+        transition_all;
+      ]
+    else
       Style.[
         px 10;
         py 6;
@@ -98,15 +145,23 @@ let nav_link_node (item : Site_config.nav_item) =
         no_underline;
         transition_all;
       ]
+  in
+  Dom.a
+    ~href:target
+    ~prefetch:true
+    ~attrs:[ Dom.attr "data-qp-nav-link" item.id ]
+    ~style:link_style
     [ text item.label ]
 
 let shell ~(active_id : string) (content : Dom.node) : Dom.node =
   let bp = Site_config.get_base_path () in
   let sw_url = Site_config.href "/sw.js" in
+  let theme_url = "theme.css" in
   let client_js_url = Site_config.href "/sandbox-client.js" in
   div
     ~attrs:
       [
+        Dom.attr "data-qp-shell" "1";
         Dom.attr "data-qp-base" bp;
         Dom.attr "data-qp-sw" sw_url;
         Dom.attr "data-qp-active" active_id;
@@ -121,7 +176,11 @@ let shell ~(active_id : string) (content : Dom.node) : Dom.node =
         justify_between;
       ]
     [
+      Dom.el "link"
+        ~attrs:[ Dom.attr "rel" "stylesheet"; Dom.attr "href" theme_url ]
+        [];
       header
+        ~attrs:[ Dom.attr "data-qp-header" "1" ]
         ~style:
           Style.[
             bg Palette.slate_900;
@@ -138,6 +197,7 @@ let shell ~(active_id : string) (content : Dom.node) : Dom.node =
           div ~style:Style.[ flex_row; items_center; gap 12 ] [
             Dom.a
               ~href:(Site_config.href "/")
+              ~attrs:[ Dom.attr "data-qp-brand" "1" ]
               ~style:Style.[ flex_row; items_center; gap 10; no_underline; color Palette.slate_100 ]
               [
                 badge ~variant:Primary ("QUARTZ " ^ Site_config.quartz_version);
@@ -146,7 +206,7 @@ let shell ~(active_id : string) (content : Dom.node) : Dom.node =
           ];
           nav ~attrs:[ Dom.attr "aria-label" "Main Navigation" ]
             ~style:Style.[ flex_row; flex_wrap; items_center; gap 6 ]
-            (List.map nav_link_node Site_config.nav_items);
+            (List.map (nav_link_node ~active_id) Site_config.nav_items);
           div ~style:Style.[ flex_row; items_center; gap 10 ] [
             span ~attrs:[ Dom.attr "data-qp-runtime-pill" "1" ]
               ~style:Style.[ text_xs; font_mono; color Palette.emerald_400 ]
@@ -158,13 +218,13 @@ let shell ~(active_id : string) (content : Dom.node) : Dom.node =
                   px 12;
                   py 6;
                   rounded_md;
-                  bg Palette.slate_800;
-                  color Palette.sky_400;
+                  bg Palette.indigo_600;
+                  color Palette.white;
                   text_xs;
                   bold;
                   no_underline;
                 ]
-              [ text "GitHub Repo ->" ];
+              [ text "GitHub ->" ];
           ];
         ];
       main ~style:Style.[ flex_1; max_w 1140; w_full; mx_auto; p 24 ] [ content ];
@@ -184,9 +244,13 @@ let shell ~(active_id : string) (content : Dom.node) : Dom.node =
             color Palette.slate_300;
           ]
         [
-          span [ text "Built strictly on Quartz v4.2.2 (github.com/cryogenicdeadfrost/quartz)" ];
+          span [ text ("Built strictly on Quartz " ^ Site_config.quartz_version ^ " (github.com/cryogenicdeadfrost/quartz)") ];
           span [ text "Dual-Runtime: Static GitHub Pages Service Worker + SQLite WASM / Native OCaml Server" ];
         ];
+      Dom.div
+        ~attrs:[ Dom.attr "data-qp-toast" "1"; Dom.attr "role" "status"; Dom.attr "aria-live" "polite" ]
+        ~style:Style.[ hidden ]
+        [];
       Dom.el "script"
         ~attrs:[ Dom.attr "src" client_js_url; Dom.attr "defer" "defer" ]
         [];

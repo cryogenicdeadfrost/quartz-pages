@@ -3,6 +3,27 @@
 open Quartz
 open Pages_ui.Site_ui
 
+let color_swatch_tile ~name ~token ~hex_str ~bg_c ~fg_c ~ratio_txt =
+  Dom.button
+    ~attrs:[ Dom.attr "type" "button"; Dom.attr "data-qp-copy-swatch" token ]
+    ~style:
+      Style.[
+        p 14;
+        rounded_lg;
+        bg bg_c;
+        color fg_c;
+        border ~width:1 ~color:Palette.slate_700 ();
+        flex_col;
+        gap 4;
+        cursor_pointer;
+        text_left;
+      ]
+    [
+      span ~style:Style.[ text_sm; bold ] [ text name ];
+      span ~style:Style.[ text_xs; font_mono ] [ text (hex_str ^ " | " ^ token) ];
+      span ~style:Style.[ text_xs; bold ] [ text ratio_txt ];
+    ]
+
 let render _params =
   let tab_spec : Headless.tab_spec list = [
     {
@@ -128,6 +149,7 @@ contrast_badge ~bg_color:Palette.indigo_600 "Auto Contrast Ink"|};
               "All components on this page passed contrast checking with 0 violations.";
             stepper ~current_step:2 [ "Core AST"; "WAI-ARIA"; "SQL Driver"; "GitHub Pages" ];
             progress_bar ~label:"Test Suite Coverage" ~pct:100.0 ~color:Palette.emerald_500 ();
+            progress_bar ~label:"WCAG AA + APCA Score" ~pct:100.0 ~color:Palette.sky_500 ();
             data_table
               ~columns:[
                 ("Module", fun (m, _, _, _) -> text m);
@@ -142,6 +164,45 @@ contrast_badge ~bg_color:Palette.indigo_600 "Auto Contrast Ink"|};
                 ("Npm_plug / Worker", "quartz.core + unix", "esm.sh + Node.js", "Stable");
               ];
             timeline step_items;
+          ];
+        ];
+
+      accent_card
+        ~accent:"violet"
+        ~tag:"COLOR TOKENS & TOASTS"
+        ~title:"Interactive OKLCH Palette Swatches & Live Notifications"
+        ~subtitle:"Click any palette swatch to copy its Style.Palette identifier or trigger accessible aria-live toast notifications"
+        [
+          div
+            ~attrs:[ Dom.attr "data-qp-grid-3" "1" ]
+            ~style:Style.[ grid_cols 3; gap 12 ]
+            [
+              color_swatch_tile ~name:"Cyan Primary" ~token:"Palette.sky_500" ~hex_str:"#0ea5e9"
+                ~bg_c:Palette.sky_500 ~fg_c:Palette.slate_950 ~ratio_txt:"WCAG AAA | Dark Ink";
+              color_swatch_tile ~name:"Emerald Success" ~token:"Palette.emerald_500" ~hex_str:"#10b981"
+                ~bg_c:Palette.emerald_500 ~fg_c:Palette.slate_950 ~ratio_txt:"WCAG AA+ | Dark Ink";
+              color_swatch_tile ~name:"Indigo Accent" ~token:"Palette.indigo_600" ~hex_str:"#4f46e5"
+                ~bg_c:Palette.indigo_600 ~fg_c:Palette.white ~ratio_txt:"WCAG AA | Light Ink";
+              color_swatch_tile ~name:"Amber Warning" ~token:"Palette.amber_400" ~hex_str:"#fbbf24"
+                ~bg_c:Palette.amber_400 ~fg_c:Palette.slate_950 ~ratio_txt:"WCAG AAA | Dark Ink";
+              color_swatch_tile ~name:"Rose Danger" ~token:"Palette.rose_600" ~hex_str:"#e11d48"
+                ~bg_c:Palette.rose_600 ~fg_c:Palette.white ~ratio_txt:"WCAG AA | Light Ink";
+              color_swatch_tile ~name:"Obsidian Surface" ~token:"Palette.slate_800" ~hex_str:"#1e293b"
+                ~bg_c:Palette.slate_800 ~fg_c:Palette.slate_100 ~ratio_txt:"13.2:1 | Light Ink";
+            ];
+          div ~style:Style.[ flex_row; flex_wrap; gap 10; pt 6 ] [
+            Dom.button
+              ~attrs:[ Dom.attr "type" "button"; Dom.attr "data-qp-trigger-toast" "Deployment Check Passed: 0 WCAG violations" ]
+              ~style:Style.[ px 14; py 8; rounded_md; bg Palette.emerald_500; color Palette.slate_950; border ~width:0 (); bold; cursor_pointer ]
+              [ text "Trigger Success Toast" ];
+            Dom.button
+              ~attrs:[ Dom.attr "type" "button"; Dom.attr "data-qp-trigger-toast" "Rate Limit Warning: 2 tokens remaining in bucket" ]
+              ~style:Style.[ px 14; py 8; rounded_md; bg Palette.amber_400; color Palette.slate_950; border ~width:0 (); bold; cursor_pointer ]
+              [ text "Trigger Amber Toast" ];
+            Dom.button
+              ~attrs:[ Dom.attr "type" "button"; Dom.attr "data-qp-trigger-toast" "Quartz v4.2.3 Theme Token Copied!" ]
+              ~style:Style.[ px 14; py 8; rounded_md; bg Palette.indigo_600; color Palette.white; border ~width:0 (); bold; cursor_pointer ]
+              [ text "Trigger Indigo Toast" ];
           ];
         ];
     ])

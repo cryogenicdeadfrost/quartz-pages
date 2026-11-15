@@ -1,6 +1,6 @@
 # Quartz Showcase, Docs & Full-Stack Sandbox (`quartz-pages`)
 
-Standalone documentation portal, component studio, multi-renderer code explorer, and interactive full-stack sandbox built strictly against the released [`quartz` v4.2.2](https://github.com/cryogenicdeadfrost/quartz/releases/tag/v4.2.2) OCaml framework (`git+https://github.com/cryogenicdeadfrost/quartz.git#v4.2.2`).
+Standalone documentation portal, component studio, multi-renderer code explorer, and interactive full-stack sandbox built strictly against the released [`quartz` v4.2.3](https://github.com/cryogenicdeadfrost/quartz/releases/tag/v4.2.3) OCaml framework (`git+https://github.com/cryogenicdeadfrost/quartz.git#v4.2.3`).
 
 Deploys in two modes from the same OCaml codebase:
 1. **Local Live Server (`serve`)**: Multi-threaded HTTP/1.1 + Keep-Alive + middleware stack (`request_id`, `cors`, `security_headers`, `req_timer`) + real SQLite WAL (`Db_driver.Node_sqlite` / `Embedded_wal`) + Node.js NDJSON worker IPC (`Npm_server_plug`).
@@ -19,8 +19,8 @@ Deploys in two modes from the same OCaml codebase:
 ## Quickstart (Local)
 
 ```bash
-# 1. Pin the released v4.2.2 version from GitHub
-opam pin add quartz git+https://github.com/cryogenicdeadfrost/quartz.git#v4.2.2 -y
+# 1. Pin the released v4.2.3 version from GitHub
+opam pin add quartz git+https://github.com/cryogenicdeadfrost/quartz.git#v4.2.3 -y
 
 # 2. Build and run integration + WCAG/APCA + static build tests
 opam exec -- dune build @all
@@ -43,7 +43,7 @@ opam exec -- dune exec quartz_pages -- export dist_site \
   --base-url https://cryogenicdeadfrost.github.io/quartz-pages
 ```
 
-`.github/workflows/pages.yml` automates pinning `quartz#v4.2.2`, running `dune runtest`, auditing (`check`), exporting `dist_site`, and deploying via `actions/deploy-pages@v4`.
+`.github/workflows/pages.yml` automates pinning `quartz#v4.2.3`, running `dune runtest`, auditing (`check`), exporting `dist_site`, and deploying via `actions/deploy-pages@v4`.
 
 ### Deploying Without Your Personal Username in the URL
 

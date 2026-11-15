@@ -2,7 +2,7 @@
 
 let repo_url = "https://github.com/cryogenicdeadfrost/quartz"
 let site_repo_url = "https://github.com/cryogenicdeadfrost/quartz-pages"
-let quartz_version = "v4.2.2"
+let quartz_version = "v4.2.3"
 
 let base_path_ref : string ref = ref ""
 

@@ -30,6 +30,15 @@
     if (pill) pill.textContent = label;
   }
 
+  function showToast(msg) {
+    const el = document.querySelector("[data-qp-toast]");
+    if (!el) return;
+    el.textContent = msg;
+    el.style.display = "block";
+    clearTimeout(el._t);
+    el._t = setTimeout(() => { el.style.display = "none"; }, 2600);
+  }
+
   if (window.__qLive) {
     updateModePill("Mode: Live OCaml Server");
   } else if ("serviceWorker" in navigator) {
@@ -66,8 +75,23 @@
       navigator.clipboard.writeText(copyBtn.getAttribute("data-qp-copy") || "").then(() => {
         const orig = copyBtn.textContent;
         copyBtn.textContent = "Copied!";
+        showToast("Copied snippet to clipboard");
         setTimeout(() => { copyBtn.textContent = orig; }, 1200);
       }).catch(() => {});
+      return;
+    }
+
+    const swatchBtn = ev.target.closest("[data-qp-copy-swatch]");
+    if (swatchBtn) {
+      const tok = swatchBtn.getAttribute("data-qp-copy-swatch") || "";
+      if (navigator.clipboard) navigator.clipboard.writeText(tok).catch(() => {});
+      showToast("Copied token: " + tok);
+      return;
+    }
+
+    const toastBtn = ev.target.closest("[data-qp-trigger-toast]");
+    if (toastBtn) {
+      showToast(toastBtn.getAttribute("data-qp-trigger-toast") || "Notification fired");
       return;
     }
 
@@ -333,6 +357,7 @@
     if (resetBtn) {
       saveLocalTasks(SEED_ROWS.map((r) => Object.assign({}, r)));
       renderSqlTable(SEED_ROWS);
+      showToast("Reset sandbox SQL database to seed state");
       if (window.__qLive) {
         fetch((BASE_PATH || "") + "/sandbox-api/reset", { method: "POST" }).catch(() => {});
       } else {
@@ -356,6 +381,7 @@
     const runSql = ev.target.closest("[data-qp-run-sql]");
     if (runSql) {
       const sqlTxt = (document.getElementById("qp-sql-input") || {}).value || "";
+      showToast("Executed SQL query");
       if (window.__qLive) {
         const res = await fetch((BASE_PATH || "") + "/sandbox-api/sql", {
           method: "POST",
@@ -409,6 +435,7 @@
       const inp = (document.getElementById("qp-node-input") || {}).value || "quartz";
       const out = document.querySelector("[data-qp-node-out]");
       if (!out) return;
+      showToast("Executed Worker SHA-256 call");
       if (window.__qLive) {
         const r = await fetch((BASE_PATH || "") + "/sandbox-api/node-plug", {
           method: "POST",

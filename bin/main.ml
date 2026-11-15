@@ -166,7 +166,14 @@ let run_export ~out_dir ~base_path ~base_url =
   run_vite_check ~port:3000 ~max_kb:96.0 ~routes ~sample_paths app;
   let pages =
     List.map
-      (fun (it : Site_config.nav_item) -> (it.static_file, Site_config.href it.path, app))
+      (fun (it : Site_config.nav_item) ->
+        let route_p = Site_config.href it.path in
+        let page_view () =
+          match Router.resolve routes route_p with
+          | Router.Matched { view; _ } -> view
+          | _ -> app ()
+        in
+        (it.static_file, route_p, page_view))
       Site_config.nav_items
   in
   run_vite_build ~out_dir ~base_url ~title:"Quartz — Full-Stack OCaml Web Framework" ~public_dir:"public" pages;

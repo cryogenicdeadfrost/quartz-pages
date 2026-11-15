@@ -145,15 +145,43 @@ let test_static_build () =
   let required = [
     "index.html"; "docs.html"; "components.html"; "charts-3d.html";
     "backend.html"; "adapters.html"; "playground.html";
-    "404.html"; ".nojekyll"; "sitemap.xml"; "sw.js"; "sandbox-client.js"; "favicon.svg";
+    "404.html"; ".nojekyll"; "sitemap.xml"; "sw.js"; "sandbox-client.js"; "theme.css"; "favicon.svg";
   ] in
   List.iter
     (fun f ->
       let fp = Filename.concat tmp_dir f in
       assert_true ("missing exported file: " ^ fp) (Sys.file_exists fp))
     required;
+  let read_all fp =
+    let ic = open_in_bin fp in
+    Fun.protect ~finally:(fun () -> close_in_noerr ic)
+      (fun () -> really_input_string ic (in_channel_length ic))
+  in
+  let contains s sub =
+    let ls = String.length s and lsub = String.length sub in
+    let rec go i =
+      if i + lsub > ls then false
+      else if String.sub s i lsub = sub then true
+      else go (i + 1)
+    in
+    go 0
+  in
+  let distinct_checks = [
+    ("index.html", {|data-qp-active="home"|});
+    ("docs.html", {|data-qp-active="docs"|});
+    ("components.html", {|data-qp-active="components"|});
+    ("charts-3d.html", {|data-qp-active="graphics"|});
+    ("backend.html", {|data-qp-active="backend"|});
+    ("adapters.html", {|data-qp-active="adapters"|});
+    ("playground.html", {|data-qp-active="playground"|});
+  ] in
+  List.iter
+    (fun (file, marker) ->
+      let body = read_all (Filename.concat tmp_dir file) in
+      assert_true (file ^ " missing route marker " ^ marker) (contains body marker))
+    distinct_checks;
   rm_rf tmp_dir;
-  Printf.printf "  [PASS] Vite.run_vite_build exported all %d required static artifacts\n%!"
+  Printf.printf "  [PASS] Vite.run_vite_build exported all %d static artifacts with distinct per-route HTML\n%!"
     (List.length required)
 
 let () =
