@@ -1,0 +1,47 @@
+name: Deploy Quartz Showcase to GitHub Pages
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build_and_deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ocaml/setup-ocaml@v3
+        with:
+          ocaml-compiler: 5.2.x
+      - name: Pin Quartz release from GitHub
+        run: opam pin add quartz git+https://github.com/cryogenicdeadfrost/quartz.git#v4.2.2 -y
+      - name: Install dependencies
+        run: opam install . --deps-only -y
+      - name: Build and run tests
+        run: |
+          opam exec -- dune build @all
+          opam exec -- dune runtest --force
+      - name: Check and export static GitHub Pages bundle
+        env:
+          QUARTZ_BASE_PATH: /${{ github.event.repository.name }}
+          QUARTZ_BASE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
+        run: |
+          opam exec -- dune exec quartz_pages -- check
+          opam exec -- dune exec quartz_pages -- export dist_site --base-path "$QUARTZ_BASE_PATH" --base-url "$QUARTZ_BASE_URL"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist_site
+      - id: deployment
+        uses: actions/deploy-pages@v4

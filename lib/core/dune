@@ -1,0 +1,3 @@
+(library
+ (name pages_core)
+ (libraries quartz))

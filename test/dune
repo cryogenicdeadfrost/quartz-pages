@@ -1,0 +1,3 @@
+(test
+ (name test_site)
+ (libraries quartz pages_core pages_ui pages_routes))

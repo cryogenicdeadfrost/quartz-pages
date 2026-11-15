@@ -1,0 +1,166 @@
+(* test/test_site.ml — Integration & Audit Tests for Quartz Showcase & Sandbox *)
+
+open Quartz
+open Pages_core
+open Pages_routes
+
+let assert_true msg cond =
+  if not cond then (
+    Printf.eprintf "ASSERTION FAILED: %s\n%!" msg;
+    exit 1)
+
+let route_defs () : (string * string * (Router.params -> Dom.node)) list =
+  [
+    ("/", "Overview", Page_home.render);
+    ("/docs", "Docs", Page_docs.render);
+    ("/components", "Components", Page_components.render);
+    ("/charts-3d", "Charts & 3D", Page_graphics.render);
+    ("/backend", "Backend & DB", Page_backend.render);
+    ("/adapters", "JS Adapters", Page_adapters.render);
+    ("/playground", "Playground", Page_playground.render);
+  ]
+
+let test_routes_and_a11y ~base_path =
+  Site_config.set_base_path base_path;
+  let routes =
+    List.map
+      (fun (p, title, fn) ->
+        let full =
+          if base_path = "" then p
+          else if p = "/" then base_path ^ "/"
+          else base_path ^ p
+        in
+        Router.route ~title full fn)
+      (route_defs ())
+  in
+  let sample_paths =
+    List.map (fun (it : Site_config.nav_item) -> Site_config.href it.path) Site_config.nav_items
+  in
+  let checked_links, broken_links =
+    Router.audit_routes routes sample_paths (fun () -> Router.router routes)
+  in
+  assert_true
+    (Printf.sprintf "audit checked links (base=%s) >= 7" base_path)
+    (List.length checked_links >= 7);
+  assert_true
+    (Printf.sprintf "audit broken links (base=%s): %s" base_path
+       (String.concat ", " (List.map (fun (p, l) -> p ^ "->" ^ l) broken_links)))
+    (broken_links = []);
+  List.iter
+    (fun (p, _title, fn) ->
+      let node = fn [] in
+      let diag = Dom.diagnose node in
+      assert_true
+        (Printf.sprintf "a11y warnings on %s: %s" p (String.concat "; " diag.a11y_warnings))
+        (diag.a11y_warnings = []);
+      assert_true
+        (Printf.sprintf "contrast warnings on %s: %s" p (String.concat "; " diag.contrast_warnings))
+        (diag.contrast_warnings = []);
+      assert_true
+        (Printf.sprintf "apca warnings on %s: %s" p (String.concat "; " diag.apca_warnings))
+        (diag.apca_warnings = []))
+    (route_defs ());
+  Printf.printf "  [PASS] Route audit + WCAG/APCA diagnostics (base_path=%S, %d routes)\n%!"
+    base_path (List.length (route_defs ()))
+
+let test_db_and_sql () =
+  let db = Db_driver.connect (Db_driver.Node_sqlite ":memory:") in
+  Sandbox_schema.bootstrap_db db;
+  let initial =
+    match Db_driver.query db (Sql.q "SELECT id, title, subsystem, status, priority FROM tasks ORDER BY priority ASC" []) with
+    | Ok rows -> rows
+    | Error e -> failwith ("initial query failed: " ^ e)
+  in
+  assert_true
+    (Printf.sprintf "seed tasks = 5 (got %d)" (List.length initial))
+    (List.length initial = 5);
+  let ins =
+    Db_driver.exec db
+      (Sql.q "INSERT INTO tasks (title, subsystem, status, priority) VALUES (?, ?, ?, ?)"
+         [ Sql.Text "Verify static SW"; Sql.Text "ServiceWorker"; Sql.Text "done"; Sql.Int 1 ])
+  in
+  assert_true "insert ok" (match ins with Ok n -> n >= 1 | Error _ -> false);
+  let filtered =
+    match Db_driver.query db (Sql.q "SELECT title FROM tasks WHERE subsystem = ?" [ Sql.Text "ServiceWorker" ]) with
+    | Ok rows -> rows
+    | Error e -> failwith e
+  in
+  assert_true "filtered row count = 1" (List.length filtered = 1);
+  let seed_str = Json.to_string (Sandbox_schema.seed_json_payload ()) in
+  assert_true "seed json has tasksDdlSqlite" (String.length seed_str > 100);
+  Printf.printf "  [PASS] Sandbox_schema migrations & parameterized SQL CRUD (%d seed rows)\n%!"
+    (List.length initial)
+
+let test_snippet_catalog () =
+  let items = Snippet_catalog.catalog in
+  assert_true "catalog >= 5 items" (List.length items >= 5);
+  List.iter
+    (fun (s : Snippet_catalog.snippet) ->
+      assert_true ("snippet ocaml_code non-empty: " ^ s.id) (String.length s.ocaml_code > 20);
+      assert_true ("snippet html_output non-empty: " ^ s.id) (String.length s.html_output > 10);
+      assert_true ("snippet tui_output non-empty: " ^ s.id) (String.length s.tui_output > 5);
+      assert_true ("snippet markdown_output non-empty: " ^ s.id) (String.length s.markdown_output > 10);
+      assert_true ("snippet scene_json_output non-empty: " ^ s.id) (String.length s.scene_json_output > 10))
+    items;
+  let json_str = Json.to_string (Snippet_catalog.catalog_json ()) in
+  assert_true "catalog json non-empty" (String.length json_str > 500);
+  Printf.printf "  [PASS] Snippet_catalog live HTML/TUI/Markdown/SceneJSON outputs (%d snippets)\n%!"
+    (List.length items)
+
+let rec rm_rf path =
+  if Sys.file_exists path then
+    if Sys.is_directory path then (
+      Array.iter (fun name -> rm_rf (Filename.concat path name)) (Sys.readdir path);
+      Unix.rmdir path)
+    else Unix.unlink path
+
+let test_static_build () =
+  let tmp_dir = Filename.concat (Filename.get_temp_dir_name ()) "quartz_pages_test_dist" in
+  rm_rf tmp_dir;
+  Site_config.set_base_path "/quartz-pages";
+  let routes =
+    List.map
+      (fun (p, title, fn) ->
+        let full = if p = "/" then "/quartz-pages/" else "/quartz-pages" ^ p in
+        Router.route ~title full fn)
+      (route_defs ())
+  in
+  let app () = Router.router routes in
+  let pages =
+    List.map
+      (fun (it : Site_config.nav_item) -> (it.static_file, Site_config.href it.path, app))
+      Site_config.nav_items
+  in
+  let public_dir =
+    let rec find_root d =
+      if Sys.file_exists (Filename.concat d "public/sw.js") then Filename.concat d "public"
+      else
+        let parent = Filename.dirname d in
+        if parent = d then "public" else find_root parent
+    in
+    find_root (Sys.getcwd ())
+  in
+  Vite.run_vite_build ~out_dir:tmp_dir ~base_url:"https://cryogenicdeadfrost.github.io/quartz-pages"
+    ~title:"Quartz Test" ~public_dir pages;
+  let required = [
+    "index.html"; "docs.html"; "components.html"; "charts-3d.html";
+    "backend.html"; "adapters.html"; "playground.html";
+    "404.html"; ".nojekyll"; "sitemap.xml"; "sw.js"; "sandbox-client.js"; "favicon.svg";
+  ] in
+  List.iter
+    (fun f ->
+      let fp = Filename.concat tmp_dir f in
+      assert_true ("missing exported file: " ^ fp) (Sys.file_exists fp))
+    required;
+  rm_rf tmp_dir;
+  Printf.printf "  [PASS] Vite.run_vite_build exported all %d required static artifacts\n%!"
+    (List.length required)
+
+let () =
+  Printf.printf "Running quartz-pages integration tests...\n%!";
+  test_routes_and_a11y ~base_path:"";
+  test_routes_and_a11y ~base_path:"/quartz-pages";
+  test_db_and_sql ();
+  test_snippet_catalog ();
+  test_static_build ();
+  Printf.printf "All quartz-pages tests passed.\n%!"

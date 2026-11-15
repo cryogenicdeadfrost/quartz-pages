@@ -1,0 +1,4 @@
+(executable
+ (name main)
+ (public_name quartz_pages)
+ (libraries quartz pages_core pages_ui pages_routes unix threads))
