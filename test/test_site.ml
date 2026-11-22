@@ -23,15 +23,7 @@ let route_defs () : (string * string * (Router.params -> Dom.node)) list =
 let test_routes_and_a11y ~base_path =
   Site_config.set_base_path base_path;
   let routes =
-    List.map
-      (fun (p, title, fn) ->
-        let full =
-          if base_path = "" then p
-          else if p = "/" then base_path ^ "/"
-          else base_path ^ p
-        in
-        Router.route ~title full fn)
-      (route_defs ())
+    List.map (fun (p, title, fn) -> Router.route ~title p fn) (route_defs ())
   in
   let sample_paths =
     List.map (fun (it : Site_config.nav_item) -> Site_config.href it.path) Site_config.nav_items
@@ -50,6 +42,9 @@ let test_routes_and_a11y ~base_path =
     (fun (p, _title, fn) ->
       let node = fn [] in
       let diag = Dom.diagnose node in
+      let compiled = Dom.compile_node node in
+      let kb = float_of_int (String.length compiled.html + String.length compiled.css) /. 1024.0 in
+      assert_true (Printf.sprintf "page budget <= 64 kB on %s (got %.1f kB)" p kb) (kb <= 64.0);
       assert_true
         (Printf.sprintf "a11y warnings on %s: %s" p (String.concat "; " diag.a11y_warnings))
         (diag.a11y_warnings = []);
@@ -60,7 +55,7 @@ let test_routes_and_a11y ~base_path =
         (Printf.sprintf "apca warnings on %s: %s" p (String.concat "; " diag.apca_warnings))
         (diag.apca_warnings = []))
     (route_defs ());
-  Printf.printf "  [PASS] Route audit + WCAG/APCA diagnostics (base_path=%S, %d routes)\n%!"
+  Printf.printf "  [PASS] Route audit + <=64kB budget + WCAG/APCA diagnostics (base_path=%S, %d routes)\n%!"
     base_path (List.length (route_defs ()))
 
 let test_db_and_sql () =
@@ -119,11 +114,7 @@ let test_static_build () =
   rm_rf tmp_dir;
   Site_config.set_base_path "/quartz-pages";
   let routes =
-    List.map
-      (fun (p, title, fn) ->
-        let full = if p = "/" then "/quartz-pages/" else "/quartz-pages" ^ p in
-        Router.route ~title full fn)
-      (route_defs ())
+    List.map (fun (p, title, fn) -> Router.route ~title p fn) (route_defs ())
   in
   let app () = Router.router routes in
   let pages =

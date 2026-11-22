@@ -28,40 +28,43 @@ let render _params =
       ]
   in
   shell ~active_id:"graphics"
-    (div ~style:Style.[ flex_col; gap 24 ] [
-      div ~style:Style.[ flex_col; gap 8 ] [
-        badge ~variant:Primary "DATA VIZ, MOTION & 3D";
-        h1 ~style:Style.[ text_3xl; bold; m 0 ] [ text "Pure-SVG Charts, RK4 Springs & WebGPU/WebGL2" ];
-        p ~style:Style.[ color Palette.slate_300; m 0 ] [
-          text "Zero-dependency vector visualizations generated on the server alongside 60fps WebGPU WGSL and WebGL2 shaders in the browser."
-        ];
-      ];
+    (div ~style:Style.[ flex_col; gap 40 ] [
+      page_intro
+        ~variant:Warning
+        ~tag:"DATA VIZ, MOTION & 3D"
+        ~title:"Pure-SVG Charts, RK4 Springs & WebGPU/WebGL2"
+        ~subtitle:"Zero-dependency vector charts rendered server-side alongside 60fps WebGPU WGSL and WebGL2 shaders, RK4 spring physics, and magnetic cursor pull."
+        ();
 
-      div ~style:Style.[ grid_cols 2; gap 16 ] [
-        spotlight_card
-          ~title:"Area, Bar & Multi-Line Charts (Pure SVG)"
-          ~subtitle:"Rendered cleanly with zero Chart.js or D3 overhead"
+      div ~attrs:[ Dom.attr "data-qp-grid-2" "1" ] ~style:Style.[ grid_cols 2; gap 20 ] [
+        accent_card
+          ~accent:"cyan"
+          ~tag:"PURE SVG"
+          ~title:"Area, Bar & Multi-Line Charts"
+          ~subtitle:"Rendered cleanly with zero Chart.js or D3 overhead."
           [
-            div ~style:Style.[ flex_col; gap 14 ] [
+            div ~style:Style.[ flex_col; gap 16 ] [
               area_chart ~width:440 ~height:120 ~color:"#38bdf8"
                 [ 22.0; 34.0; 29.0; 48.0; 62.0; 58.0; 81.0; 94.0 ];
-              bar_chart ~width:440 ~height:120 ~fill:"#818cf8"
+              bar_chart ~width:440 ~height:120 ~fill:"#a78bfa"
                 [ ("SSR", 92.0); ("WAL", 76.0); ("SQL", 84.0); ("Edge", 97.0) ];
               multi_line_chart ~width:440 ~height:120
                 [
                   ("OCaml", "#34d399", [ 1.2; 1.3; 1.1; 1.4; 1.2 ]);
-                  ("Node", "#f59e0b", [ 8.4; 11.2; 9.8; 14.1; 12.6 ]);
+                  ("Node", "#fbbf24", [ 8.4; 11.2; 9.8; 14.1; 12.6 ]);
                 ];
             ];
           ];
 
-        spotlight_card
-          ~title:"Donut, Radar, Heatmap & Candlestick Charts"
-          ~subtitle:"Financial OHLC, multi-axis scoring & dense matrix heatmaps"
+        accent_card
+          ~accent:"emerald"
+          ~tag:"ANALYTICS"
+          ~title:"Donut, Radar, Heatmap & Candlestick"
+          ~subtitle:"Financial OHLC, multi-axis scoring, and dense matrix heatmaps."
           [
-            div ~style:Style.[ flex_col; gap 14 ] [
+            div ~style:Style.[ flex_col; gap 16 ] [
               div ~style:Style.[ flex_row; flex_wrap; gap 16; items_center ] [
-                donut_ring ~size:110 ~color:"#10b981" ~pct:98.4 ~label:"WCAG Pass" ();
+                donut_ring ~size:110 ~color:"#34d399" ~pct:98.4 ~label:"WCAG Pass" ();
                 radar_chart ~size:170 ~color:"#38bdf8"
                   [ ("SSR", 0.96); ("SQL", 0.9); ("A11y", 1.0); ("3D", 0.88); ("Edge", 0.94) ];
               ];
@@ -73,27 +76,33 @@ let render _params =
           ];
       ];
 
-      div ~style:Style.[ grid_cols 2; gap 16 ] [
-        spotlight_card
+      div ~attrs:[ Dom.attr "data-qp-grid-2" "1" ] ~style:Style.[ grid_cols 2; gap 20 ] [
+        accent_card
+          ~accent:"violet"
+          ~tag:"WEBGL2"
           ~title:"Declarative 3D Scene (WebGL2 Torus)"
-          ~subtitle:"OCaml Scene3d AST hydrated to 60fps shader loop"
+          ~subtitle:"OCaml Scene3d AST hydrated to a 60fps PBR shader loop."
           [ canvas3d ~width:460 ~height:260 torus_scene ];
 
-        spotlight_card
-          ~title:"Declarative 3D Scene (WebGPU WGSL Sphere)"
-          ~subtitle:"Runs native WGSL pipeline when navigator.gpu is available, with automatic WebGL2 fallback"
+        accent_card
+          ~accent:"amber"
+          ~tag:"WEBGPU WGSL"
+          ~title:"Declarative 3D Scene (WebGPU Sphere)"
+          ~subtitle:"Native WGSL pipeline when navigator.gpu is available, with automatic WebGL2 fallback."
           [ canvas3d ~width:460 ~height:260 webgpu_scene ];
       ];
 
-      spotlight_card
-        ~title:"RK4 Spring Physics Solver (Style.spring_solve) & Magnetic Cursor"
-        ~subtitle:"Solved numerically in OCaml to emit exact CSS linear(...) keyframes"
+      accent_card
+        ~accent:"rose"
+        ~tag:"MOTION PHYSICS"
+        ~title:"RK4 Spring Physics Solver & Magnetic Cursor Pull"
+        ~subtitle:"Solved numerically in OCaml to emit exact CSS linear(...) keyframes."
         [
-          div ~style:Style.[ flex_col; gap 12 ] [
-            div ~style:Style.[ flex_row; flex_wrap; gap 12; items_center ] [
+          div ~style:Style.[ flex_col; gap 14 ] [
+            div ~style:Style.[ flex_row; flex_wrap; gap 14; items_center ] [
               div
                 ~attrs:[ Dom.attr "data-q-magnetic" "1" ]
-                ~style:Style.[ px 16; py 10; rounded_lg; bg Palette.indigo_600; color Palette.white; bold; cursor_pointer ]
+                ~style:Style.[ px 18; py 11; rounded_lg; bg Palette.indigo_600; color Palette.white; bold; text_sm; cursor_pointer ]
                 [ text "Hover for Magnetic Pull ([data-q-magnetic='1'])" ];
               span ~style:Style.[ text_xs; font_mono; color Palette.emerald_400 ]
                 [ textf "Settled Duration: %d ms" spring_ms ];

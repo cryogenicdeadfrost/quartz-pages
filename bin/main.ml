@@ -1,4 +1,6 @@
-(* bin/main.ml — CLI Entry Point for Quartz Showcase & Sandbox (`serve`, `check`, `export`) *)
+(* bin/main.ml — Quartz v4.3.0 Dual-Runtime CLI (`serve`, `check`, `export`)
+   Uses native Router.set_base_path, Express-style Api_router (GET/POST/PUT/DELETE),
+   Middleware.error_handler, live Import_html/Import_dts endpoints, and strict <= 64 kB checks. *)
 
 open Quartz
 open Pages_core
@@ -7,44 +9,56 @@ open Pages_routes
 let db = Db_driver.connect (Db_driver.Node_sqlite "quartz_pages_sandbox.db")
 
 let make_routes () : Router.route_def list =
-  let bp = Site_config.get_base_path () in
-  let defs = [
-    ("/", "Overview", Page_home.render);
-    ("/docs", "Docs", Page_docs.render);
-    ("/components", "Components", Page_components.render);
-    ("/charts-3d", "Charts & 3D", Page_graphics.render);
-    ("/backend", "Backend & DB", Page_backend.render);
-    ("/adapters", "JS Adapters", Page_adapters.render);
-    ("/playground", "Playground", Page_playground.render);
-  ] in
-  List.concat_map
-    (fun (path, title, fn) ->
-      let primary = Router.route ~title path fn in
-      if bp = "" then [ primary ]
-      else
-        let prefixed_path = if path = "/" then bp ^ "/" else bp ^ path in
-        [ primary; Router.route ~title prefixed_path fn ])
-    defs
+  [
+    Router.route ~title:"Overview" "/" Page_home.render;
+    Router.route ~title:"Docs" "/docs" Page_docs.render;
+    Router.route ~title:"Components" "/components" Page_components.render;
+    Router.route ~title:"Charts & 3D" "/charts-3d" Page_graphics.render;
+    Router.route ~title:"Backend & DB" "/backend" Page_backend.render;
+    Router.route ~title:"JS Adapters" "/adapters" Page_adapters.render;
+    Router.route ~title:"Templates" "/playground" Page_playground.render;
+  ]
 
-let json_of_rows (rows : Sql.row list) : string =
-  Json.to_string
-    (Json.obj
-       [
-         ("ok", Json.bool true);
-         ("driver", Json.string "native_sqlite_wal");
-         ("count", Json.int (List.length rows));
-         ("rows", Sql.rows_to_json rows);
-       ])
+let json_of_rows (rows : Sql.row list) : Json.t =
+  Json.obj
+    [
+      ("ok", Json.bool true);
+      ("driver", Json.string "native_sqlite_wal");
+      ("count", Json.int (List.length rows));
+      ("rows", Sql.rows_to_json rows);
+    ]
+
+let parse_req_fields (req : Middleware.req) : (string * string) list =
+  match Json.parse req.body with
+  | Ok (Json.Object kvs) ->
+    List.filter_map
+      (fun (k, v) ->
+        match v with
+        | Json.String s -> Some (k, s)
+        | Json.Int i -> Some (k, string_of_int i)
+        | Json.Float f -> Some (k, string_of_float f)
+        | Json.Bool b -> Some (k, string_of_bool b)
+        | _ -> None)
+      kvs
+  | _ -> Http.parse_form_urlencoded req.body
+
+let all_tasks_res () : Middleware.res =
+  match Db_driver.query db (Sql.q "SELECT id, title, subsystem, status, priority FROM tasks ORDER BY priority ASC, id ASC" []) with
+  | Ok rows -> Middleware.json_res (json_of_rows rows)
+  | Error err -> Middleware.json_res ~status:"500 Internal Server Error" (Json.obj [ ("ok", Json.bool false); ("error", Json.string err) ])
 
 let register_sandbox_apis () =
   Sandbox_schema.bootstrap_db db;
+  use_middleware (Middleware.error_handler ());
   use_middleware (Middleware.request_id ());
   use_middleware (Middleware.cors ());
   use_middleware (Middleware.security_headers ());
   use_middleware (Middleware.req_timer ());
 
-  api_get "/sandbox-api/health" (fun _ ->
-    Json.to_string
+  let api = Api_router.create () in
+
+  Api_router.get api "/health" (fun _ _ ->
+    Middleware.json_res
       (Json.obj
          [
            ("ok", Json.bool true);
@@ -53,95 +67,118 @@ let register_sandbox_apis () =
            ("worker", Json.string (Option.value (Npm_server_plug.detect_js_runtime ()) ~default:"embedded"));
          ]));
 
-  api_get "/sandbox-api/tasks" (fun qs ->
-    let status_opt = List.assoc_opt "status" qs in
-    let q =
-      match status_opt with
-      | Some st when st <> "" && st <> "all" ->
-        Sql.q "SELECT id, title, subsystem, status, priority FROM tasks WHERE status = ? ORDER BY priority ASC"
-          [ Sql.Text st ]
-      | _ ->
-        Sql.q "SELECT id, title, subsystem, status, priority FROM tasks ORDER BY priority ASC" []
-    in
-    match Db_driver.query db q with
-    | Ok rows -> json_of_rows rows
-    | Error err -> Json.to_string (Json.obj [ ("ok", Json.bool false); ("error", Json.string err) ]));
+  Api_router.get api "/admin/metrics" (fun _ req ->
+    match Middleware.header_opt "authorization" req with
+    | Some v when String.length v >= 7 && String.sub v 0 7 = "Bearer " ->
+      let st = Isr.get_stats () in
+      Middleware.json_res
+        (Json.obj
+           [
+             ("ok", Json.bool true);
+             ("isrHits", Json.int st.hits);
+             ("isrMisses", Json.int st.misses);
+             ("mode", Json.string "native_server_v43");
+           ])
+    | _ -> Middleware.unauthorized "Bearer token required for /sandbox-api/admin/metrics");
 
-  api_get "/sandbox-api/admin/metrics" (fun _ ->
-    let st = Isr.get_stats () in
-    Json.to_string
-      (Json.obj
-         [
-           ("ok", Json.bool true);
-           ("isrHits", Json.int st.hits);
-           ("isrMisses", Json.int st.misses);
-           ("mode", Json.string "native_server");
-         ]));
+  Api_router.get api "/tasks" (fun _ req ->
+    match List.assoc_opt "status" req.query with
+    | Some st when st <> "" && st <> "all" ->
+      (match Db_driver.query db
+               (Sql.q "SELECT id, title, subsystem, status, priority FROM tasks WHERE status = ? ORDER BY priority ASC, id ASC"
+                  [ Sql.Text st ])
+       with
+       | Ok rows -> Middleware.json_res (json_of_rows rows)
+       | Error err -> Middleware.bad_request err)
+    | _ -> all_tasks_res ());
 
-  api_post "/sandbox-api/tasks/create" (fun form ->
-    let title = Option.value (List.assoc_opt "title" form) ~default:"Untitled Task" in
-    let sub = Option.value (List.assoc_opt "subsystem" form) ~default:"Core" in
-    let status = Option.value (List.assoc_opt "status" form) ~default:"active" in
+  Api_router.post api "/tasks" (fun _ req ->
+    let fields = parse_req_fields req in
+    let title = Option.value (List.assoc_opt "title" fields) ~default:"Untitled Task" in
+    let sub = Option.value (List.assoc_opt "subsystem" fields) ~default:"Core" in
+    let status = Option.value (List.assoc_opt "status" fields) ~default:"active" in
     let prio =
-      match List.assoc_opt "priority" form with
+      match List.assoc_opt "priority" fields with
       | Some p -> Option.value (int_of_string_opt p) ~default:2
       | None -> 2
     in
     match
       Db_driver.exec db
-        (Sql.q
-           "INSERT INTO tasks (title, subsystem, status, priority) VALUES (?, ?, ?, ?)"
+        (Sql.q "INSERT INTO tasks (title, subsystem, status, priority) VALUES (?, ?, ?, ?)"
            [ Sql.Text title; Sql.Text sub; Sql.Text status; Sql.Int prio ])
     with
     | Ok _ ->
-      (match Db_driver.query db (Sql.q "SELECT id, title, subsystem, status, priority FROM tasks ORDER BY priority ASC" []) with
-       | Ok rows -> json_of_rows rows
-       | Error err -> Json.to_string (Json.obj [ ("ok", Json.bool false); ("error", Json.string err) ]))
-    | Error err -> Json.to_string (Json.obj [ ("ok", Json.bool false); ("error", Json.string err) ]));
+      (match Db_driver.query db (Sql.q "SELECT id, title, subsystem, status, priority FROM tasks ORDER BY priority ASC, id ASC" []) with
+       | Ok rows -> Middleware.created (json_of_rows rows)
+       | Error err -> Middleware.bad_request err)
+    | Error err -> Middleware.bad_request err);
 
-  api_post "/sandbox-api/sql" (fun form ->
-    let raw_sql = String.trim (Option.value (List.assoc_opt "sql" form) ~default:"") in
-    if raw_sql = "" then
-      Json.to_string (Json.obj [ ("ok", Json.bool false); ("error", Json.string "Empty SQL statement") ])
+  Api_router.put api "/tasks/:id" (fun params req ->
+    let id = Option.value (List.assoc_opt "id" params |> Option.map int_of_string_opt |> Option.join) ~default:0 in
+    let fields = parse_req_fields req in
+    let status = Option.value (List.assoc_opt "status" fields) ~default:"done" in
+    match Db_driver.exec db (Sql.q "UPDATE tasks SET status = ? WHERE id = ?" [ Sql.Text status; Sql.Int id ]) with
+    | Ok _ -> all_tasks_res ()
+    | Error err -> Middleware.bad_request err);
+
+  Api_router.delete api "/tasks/:id" (fun params _ ->
+    let id = Option.value (List.assoc_opt "id" params |> Option.map int_of_string_opt |> Option.join) ~default:0 in
+    match Db_driver.exec db (Sql.q "DELETE FROM tasks WHERE id = ?" [ Sql.Int id ]) with
+    | Ok _ -> all_tasks_res ()
+    | Error err -> Middleware.bad_request err);
+
+  Api_router.post api "/sql" (fun _ req ->
+    let fields = parse_req_fields req in
+    let raw_sql = String.trim (Option.value (List.assoc_opt "sql" fields) ~default:"") in
+    if raw_sql = "" then Middleware.bad_request "Empty SQL statement"
     else
       let upper = String.uppercase_ascii raw_sql in
       if String.length upper >= 6 && String.sub upper 0 6 = "SELECT" then
         match Db_driver.query db (Sql.q raw_sql []) with
-        | Ok rows -> json_of_rows rows
-        | Error err -> Json.to_string (Json.obj [ ("ok", Json.bool false); ("error", Json.string err) ])
+        | Ok rows -> Middleware.json_res (json_of_rows rows)
+        | Error err -> Middleware.bad_request err
       else
         match Db_driver.exec db (Sql.q raw_sql []) with
         | Ok changes ->
           let rows =
-            match Db_driver.query db (Sql.q "SELECT id, title, subsystem, status, priority FROM tasks ORDER BY priority ASC" []) with
+            match Db_driver.query db (Sql.q "SELECT id, title, subsystem, status, priority FROM tasks ORDER BY priority ASC, id ASC" []) with
             | Ok rs -> rs
             | Error _ -> []
           in
-          Json.to_string
-            (Json.obj
-               [
-                 ("ok", Json.bool true);
-                 ("changes", Json.int changes);
-                 ("rows", Sql.rows_to_json rows);
-               ])
-        | Error err -> Json.to_string (Json.obj [ ("ok", Json.bool false); ("error", Json.string err) ]));
+          Middleware.json_res
+            (Json.obj [ ("ok", Json.bool true); ("changes", Json.int changes); ("rows", Sql.rows_to_json rows) ])
+        | Error err -> Middleware.bad_request err);
 
-  api_post "/sandbox-api/node-plug" (fun form ->
-    let input = Option.value (List.assoc_opt "input" form) ~default:"quartz-v4.2.2" in
+  Api_router.post api "/node-plug" (fun _ req ->
+    let fields = parse_req_fields req in
+    let input = Option.value (List.assoc_opt "input" fields) ~default:"quartz-v4.3.0" in
     match
       Npm_server_plug.eval_js
         ~expr_fn:"(s, req) => ({ sha256: req('crypto').createHash('sha256').update(String(s)).digest('hex'), nodeVersion: process.version })"
         ~args_json:(Json.to_string (Json.string input))
     with
-    | Ok res_json -> res_json
-    | Error err -> Json.to_string (Json.obj [ ("ok", Json.bool false); ("error", Json.string err) ]));
+    | Ok res_json -> Middleware.ok res_json
+    | Error err -> Middleware.bad_request err);
 
-  api_post "/sandbox-api/reset" (fun _ ->
+  Api_router.post api "/import-html" (fun _ req ->
+    let fields = parse_req_fields req in
+    let src = Option.value (List.assoc_opt "html" fields) ~default:"" in
+    let ocaml = Import_html.convert_html_to_ocaml src in
+    Middleware.json_res (Json.obj [ ("ok", Json.bool true); ("ocaml", Json.string ocaml) ]));
+
+  Api_router.post api "/gen-plug" (fun _ req ->
+    let fields = parse_req_fields req in
+    let pkg = Option.value (List.assoc_opt "pkg" fields) ~default:"acme-crypto" in
+    let src = Option.value (List.assoc_opt "dts" fields) ~default:"" in
+    let ocaml = Import_dts.generate_ocaml_plug ~pkg src in
+    Middleware.json_res (Json.obj [ ("ok", Json.bool true); ("ocaml", Json.string ocaml) ]));
+
+  Api_router.post api "/reset" (fun _ _ ->
     ignore (Db_driver.exec db (Sql.q "DELETE FROM tasks" []));
     Sandbox_schema.bootstrap_db db;
-    match Db_driver.query db (Sql.q "SELECT id, title, subsystem, status, priority FROM tasks ORDER BY priority ASC" []) with
-    | Ok rows -> json_of_rows rows
-    | Error err -> Json.to_string (Json.obj [ ("ok", Json.bool false); ("error", Json.string err) ]))
+    all_tasks_res ());
+
+  mount_router ~prefix:"/sandbox-api" api
 
 let write_json_asset path json =
   Deploy.ensure_dir_p (Filename.dirname path);
@@ -163,17 +200,10 @@ let run_export ~out_dir ~base_path ~base_url =
   let routes = make_routes () in
   let app () = Router.router routes in
   let sample_paths = List.map (fun (it : Site_config.nav_item) -> Site_config.href it.path) Site_config.nav_items in
-  run_vite_check ~port:3000 ~max_kb:96.0 ~routes ~sample_paths app;
+  run_vite_check ~port:3000 ~max_kb:64.0 ~routes ~sample_paths app;
   let pages =
     List.map
-      (fun (it : Site_config.nav_item) ->
-        let route_p = Site_config.href it.path in
-        let page_view () =
-          match Router.resolve routes route_p with
-          | Router.Matched { view; _ } -> view
-          | _ -> app ()
-        in
-        (it.static_file, route_p, page_view))
+      (fun (it : Site_config.nav_item) -> (it.static_file, Site_config.href it.path, app))
       Site_config.nav_items
   in
   run_vite_build ~out_dir ~base_url ~title:"Quartz — Full-Stack OCaml Web Framework" ~public_dir:"public" pages;
@@ -198,7 +228,7 @@ let () =
     Site_config.set_base_path "";
     let routes = make_routes () in
     let sample_paths = List.map (fun (it : Site_config.nav_item) -> it.path) Site_config.nav_items in
-    run_vite_check ~port:3000 ~max_kb:96.0 ~routes ~sample_paths (fun () -> Router.router routes)
+    run_vite_check ~port:3000 ~max_kb:64.0 ~routes ~sample_paths (fun () -> Router.router routes)
   | _ :: "export" :: rest ->
     let out_dir, base_path, base_url =
       parse_export_flags "dist_site" "" "https://cryogenicdeadfrost.github.io/quartz-pages" rest

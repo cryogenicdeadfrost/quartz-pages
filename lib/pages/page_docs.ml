@@ -25,10 +25,10 @@ open Quartz
 module Mem_store = Store.Wal_store (Io.Wall_clock)
 module My_app = App.Make (Io.Wall_clock) (Mem_store) (Pubsub.Bus)|};
     notes = [
-      "lib/core/reactivity: Signal, Resource, Debug_registry";
-      "lib/core/ui: Dom, Style, Contrast, Headless, Components, Charts, Scene3d, Tui";
-      "lib/core/web: Http, Router, Form, Middleware, Cookie, Websocket, Pubsub, Isr, App";
-      "lib/core/data: Io, Json, Crypto_util, I18n, Store, Sql, Jobs";
+      "lib/core/reactivity: Signal (Context, on_cleanup), Promise (Abort, Timers, Scope), Resource";
+      "lib/core/ui: Dom (portal, error_boundary, lazy_load, query_selector), Style, Contrast, Headless, Charts, Scene3d";
+      "lib/core/web: Http, Router (base_path), Form, Middleware (Api_router, error_handler), Websocket, Isr, App";
+      "lib/core/data: Io, Json, Es_std (Url, Iter, Set_ops, Temporal, Emitter, Path), Crypto_util, Sql, Jobs";
     ];
   };
   {
@@ -135,58 +135,61 @@ let render _params =
   let demo_ratio = Contrast.contrast_ratio Palette.slate_100 Palette.slate_900 in
   let demo_lc = Contrast.apca_lc ~fg:Palette.slate_100 ~bg:Palette.slate_900 in
   shell ~active_id:"docs"
-    (div ~style:Style.[ flex_col; gap 24 ] [
-      div ~style:Style.[ flex_col; gap 8 ] [
-        badge ~variant:Primary "DOCUMENTATION";
-        h1 ~style:Style.[ text_3xl; bold; m 0 ] [ text "Learn Quartz Step-by-Step" ];
-        p ~style:Style.[ color Palette.slate_300; m 0 ] [
-          text "Interactive developer handbook covering reactivity, typed routing, SQL databases, middleware, and deployment."
-        ];
-      ];
+    (div ~style:Style.[ flex_col; gap 40 ] [
+      page_intro
+        ~variant:Primary
+        ~tag:"DOCUMENTATION HANDBOOK"
+        ~title:"Learn Quartz v4.3.0 Step-by-Step"
+        ~subtitle:"Architecture, fine-grained Signals & Promises, GADT routing with native base_path, parameterized SQL, Express-style Api_router, and multi-cloud deployment."
+        ();
 
-      spotlight_card
-        ~title:"Handbook Chapters"
-        ~subtitle:"Select a topic to read architecture notes and runnable OCaml code"
+      accent_card
+        ~accent:"violet"
+        ~tag:"6 CHAPTERS"
+        ~title:"Interactive Handbook"
+        ~subtitle:"Select a chapter to inspect architecture notes and idiomatic OCaml code."
         [
-          Dom.div ~attrs:[ Dom.attr "data-qp-tabs-root" gid ] ~style:Style.[ flex_col; gap 16 ] [
+          Dom.div ~attrs:[ Dom.attr "data-qp-tabs-root" gid ] ~style:Style.[ flex_col; gap 18 ] [
             div ~style:Style.[ flex_row; flex_wrap; gap 8 ]
               (List.mapi (fun i ch ->
                 tab_button ~group:gid ~tab_id:ch.id ~active:(i = 0) ch.title) chapters);
-            div ~style:Style.[ flex_col; gap 12 ]
+            div ~style:Style.[ flex_col; gap 14 ]
               (List.mapi (fun i ch ->
                 Dom.div
                   ~attrs:[ Dom.attr "data-qp-tab-pane" ch.id; Dom.attr "data-qp-tab-group" gid ]
-                  ~style:(if i = 0 then Style.[ flex_col; gap 14 ] else Style.[ hidden ])
+                  ~style:(if i = 0 then Style.[ flex_col; gap 16 ] else Style.[ hidden ])
                   [
-                    div ~style:Style.[ flex_row; justify_between; items_center ] [
-                      h2 ~style:Style.[ text_xl; bold; m 0; color Palette.slate_100 ] [ text ch.title ];
+                    div ~style:Style.[ flex_row; flex_wrap; justify_between; items_center; gap 10 ] [
+                      h2 ~style:Style.[ text_xl; bold; m 0; color Palette.slate_50 ] [ text ch.title ];
                       badge ~variant:Success ch.tag;
                     ];
                     p ~style:Style.[ color Palette.slate_300; m 0 ] [ text ch.summary ];
                     code_block ~lang:"ocaml" ch.code;
-                    ul ~style:Style.[ flex_col; gap 6; color Palette.slate_200 ]
+                    ul ~style:Style.[ flex_col; gap 8; color Palette.slate_200; m 0 ]
                       (List.map (fun n -> li [ text n ]) ch.notes);
                   ]) chapters);
           ];
         ];
 
-      spotlight_card
-        ~title:"Live WCAG 2.1 + APCA Color Contrast Analyzer"
-        ~subtitle:"Quartz.Contrast verifies every color pair at compile/check time and in browser DevTools"
+      accent_card
+        ~accent:"emerald"
+        ~tag:"LIVE WCAG + APCA"
+        ~title:"Real-Time Color Contrast Analyzer"
+        ~subtitle:"Pick any foreground and background color to compute WCAG 2.1 ratio and APCA perceptual luminance (Lc) live."
         [
-          div ~style:Style.[ flex_col; gap 14 ] [
-            div ~style:Style.[ flex_row; flex_wrap; gap 12; items_center ] [
-              div ~style:Style.[ flex_col; gap 4 ] [
-                Dom.label ~for_:"qp-fg-pick" ~style:Style.[ text_xs; color Palette.slate_300 ] [ text "Foreground Hex" ];
+          div ~style:Style.[ flex_col; gap 16 ] [
+            div ~style:Style.[ flex_row; flex_wrap; gap 16; items_center ] [
+              div ~style:Style.[ flex_col; gap 6 ] [
+                Dom.label ~for_:"qp-fg-pick" ~style:Style.[ text_xs; bold; color Palette.slate_300 ] [ text "Foreground Hex" ];
                 Dom.input ~id:"qp-fg-pick" ~type_:"color" ~value:"#f1f5f9" ~attrs:[ Dom.attr "aria-label" "Foreground Color Picker" ] ();
               ];
-              div ~style:Style.[ flex_col; gap 4 ] [
-                Dom.label ~for_:"qp-bg-pick" ~style:Style.[ text_xs; color Palette.slate_300 ] [ text "Background Hex" ];
+              div ~style:Style.[ flex_col; gap 6 ] [
+                Dom.label ~for_:"qp-bg-pick" ~style:Style.[ text_xs; bold; color Palette.slate_300 ] [ text "Background Hex" ];
                 Dom.input ~id:"qp-bg-pick" ~type_:"color" ~value:"#0f172a" ~attrs:[ Dom.attr "aria-label" "Background Color Picker" ] ();
               ];
               div
                 ~attrs:[ Dom.attr "data-qp-contrast-sample" "1" ]
-                ~style:Style.[ px 16; py 10; rounded_lg; bg Palette.slate_900; color Palette.slate_100; border ~width:1 ~color:Palette.slate_700 () ]
+                ~style:Style.[ px 20; py 12; rounded_lg; bg Palette.slate_900; color Palette.slate_100; border ~width:1 ~color:Palette.slate_700 () ]
                 [ text "Sample UI Text Contrast Preview" ];
             ];
             p ~attrs:[ Dom.attr "data-qp-contrast-readout" "1" ]

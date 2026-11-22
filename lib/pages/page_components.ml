@@ -1,208 +1,197 @@
-(* lib/pages/page_components.ml — Interactive UI & WAI-ARIA Component Showcase *)
+(* lib/pages/page_components.ml — Modern UI, Motion, Live Computed WCAG Contrast & v4.3.0 Primitives *)
 
 open Quartz
 open Pages_ui.Site_ui
 
-let color_swatch_tile ~name ~token ~hex_str ~bg_c ~fg_c ~ratio_txt =
+let computed_swatch_tile ~name ~token ~bg_c =
+  let fg_c = Contrast.pick_ink bg_c in
+  let hex_str = Contrast.to_hex bg_c in
+  let ratio = Contrast.contrast_ratio fg_c bg_c in
+  let lc = Float.abs (Contrast.apca_lc ~fg:fg_c ~bg:bg_c) in
+  let grade =
+    if Contrast.passes_aaa fg_c bg_c then "AAA"
+    else if Contrast.passes_aa fg_c bg_c then "AA"
+    else "LARGE"
+  in
+  let score_txt = Printf.sprintf "%.1f:1 (%s) | APCA Lc %.0f" ratio grade lc in
   Dom.button
     ~attrs:[ Dom.attr "type" "button"; Dom.attr "data-qp-copy-swatch" token ]
     ~style:
       Style.[
-        p 14;
-        rounded_lg;
+        p 16;
+        rounded_xl;
         bg bg_c;
         color fg_c;
         border ~width:1 ~color:Palette.slate_700 ();
         flex_col;
-        gap 4;
+        gap 6;
         cursor_pointer;
         text_left;
       ]
     [
       span ~style:Style.[ text_sm; bold ] [ text name ];
-      span ~style:Style.[ text_xs; font_mono ] [ text (hex_str ^ " | " ^ token) ];
-      span ~style:Style.[ text_xs; bold ] [ text ratio_txt ];
+      span ~style:Style.[ text_xs; font_mono ] [ text (hex_str ^ " · " ^ token) ];
+      span ~style:Style.[ text_xs; bold ] [ text score_txt ];
     ]
 
 let render _params =
   let tab_spec : Headless.tab_spec list = [
     {
       id = "signals-tab";
-      label = "Signals";
-      panel = (fun () -> p ~style:Style.[ color Palette.slate_200; m 0 ] [ text "ArrowLeft / ArrowRight keys cycle WAI-ARIA tabs cleanly with roving tabindex." ]);
+      label = "Signals & Cleanup";
+      panel = (fun () -> p ~style:Style.[ color Palette.slate_200; m 0 ] [ text "Fine-grained Signals pair with Signal.on_cleanup and Context.provide so state updates cleanly without virtual DOM diffing." ]);
     };
     {
       id = "a11y-tab";
-      label = "Focus & ARIA";
-      panel = (fun () -> p ~style:Style.[ color Palette.slate_200; m 0 ] [ text "Modals trap Tab focus inside [data-q-trap-focus='1'] and dismiss on Escape." ]);
+      label = "Focus & Portals";
+      panel = (fun () -> p ~style:Style.[ color Palette.slate_200; m 0 ] [ text "Modals and the Ctrl+K command palette mount via Dom.portal outside clipping containers with Escape dismissal and focus traps." ]);
     };
     {
       id = "css-tab";
-      label = "OKLCH Style";
-      panel = (fun () -> p ~style:Style.[ color Palette.slate_200; m 0 ] [ text "Scoped atomic utility classes deduplicate CSS rules automatically across pages." ]);
+      label = "OKLCH & Contrast";
+      panel = (fun () -> p ~style:Style.[ color Palette.slate_200; m 0 ] [ text "Quartz.Contrast calculates exact WCAG 2.1 ratios and APCA perceptual luminance (Lc) on every swatch and page at build time." ]);
     };
   ] in
   let step_items = [
-    ("v4.0.0", "Pure Core Split", "Decoupled quartz.core from Unix & Threads.");
-    ("v4.2.1", "Universal NPM Plug", "Added dynamic esm.sh + Node NDJSON worker transport.");
-    ("v4.2.2", "SQLite / PG / Redis", "Added Quartz.Sql dialect compiler and Db_driver.");
+    ("v4.1", "Headless & 3D", "WAI-ARIA primitives, RK4 springs, and WebGPU/WebGL2 Scene3d.");
+    ("v4.2", "NPM Plugs & SQL", "Zero-porting esm.sh + Node NDJSON worker + multi-backend SQL.");
+    ("v4.3", "ES2025/26 + Express", "Promises, AbortController, Portals, Error Boundaries, Api_router & Fetch.");
   ] in
+  let crash_isolated =
+    error_boundary
+      ~fallback:(fun msg ->
+        div ~style:Style.[ p 14; rounded_lg; bg Palette.slate_950; border ~width:1 ~color:Palette.rose_500 (); flex_col; gap 4 ] [
+          badge ~variant:Danger "ERROR_BOUNDARY CAUGHT";
+          span ~style:Style.[ text_xs; font_mono; color Palette.rose_400 ] [ text ("Isolated safely: " ^ msg) ];
+        ])
+      (fun () -> failwith "Simulated widget exception")
+  in
+  let lazy_demo =
+    lazy_load ~root_margin:"80px"
+      ~fallback:(fun () -> span ~style:Style.[ text_xs; color Palette.slate_400 ] [ text "Hydrating on scroll..." ])
+      (fun () ->
+        div ~style:Style.[ p 14; rounded_lg; bg Palette.slate_950; border ~width:1 ~color:Palette.emerald_500 (); flex_col; gap 4 ] [
+          badge ~variant:Success "LAZY_LOAD HYDRATED";
+          span ~style:Style.[ text_xs; color Palette.slate_200 ] [ text "Mounted via IntersectionObserver (<template data-q-lazy-tpl>) without blocking first paint." ];
+        ])
+  in
   shell ~active_id:"components"
-    (div ~style:Style.[ flex_col; gap 24 ] [
-      div ~style:Style.[ flex_col; gap 8 ] [
-        badge ~variant:Success "COMPONENT STUDIO";
-        h1 ~style:Style.[ text_3xl; bold; m 0 ] [ text "UI Kit & Headless WAI-ARIA Primitives" ];
-        p ~style:Style.[ color Palette.slate_300; m 0 ] [
-          text "Test interactive buttons, badges, modals, keyboard-accessible tabs, accordions, comboboxes, listboxes, data tables, and live contrast checks."
-        ];
-      ];
+    (div ~style:Style.[ flex_col; gap 40 ] [
+      page_intro
+        ~variant:Danger
+        ~tag:"UI, MOTION & CONTRAST STUDIO"
+        ~title:"Sleek Components, Motion Physics & Live Contrast"
+        ~subtitle:"Every color swatch below is computed live with Quartz.Contrast (zero hardcoded scores). Try dragging the physics card, hovering magnetic buttons, or pressing Ctrl+K."
+        ();
 
-      spotlight_card
-        ~title:"Interactive Button & Badge Variant Lab"
-        ~subtitle:"Toggle variants dynamically and copy the matching Quartz OCaml expression"
+      accent_card
+        ~accent:"rose"
+        ~tag:"COMPUTED LIVE BY QUARTZ.CONTRAST"
+        ~title:"Interactive Palette Swatches & Toast Notifications"
+        ~subtitle:"Click any swatch to copy its OCaml Style.Palette token and fire an aria-live notification."
         [
-          div ~style:Style.[ flex_col; gap 14 ] [
-            div ~style:Style.[ flex_row; flex_wrap; gap 10; items_center ] [
-              btn ~variant:Primary "Primary Action";
-              btn ~variant:Success "Deploy Passing";
-              btn ~variant:Warning "Rate Limit Near";
-              btn ~variant:Danger "Revoke Session";
-              badge ~variant:Primary "NEW v4.2.2";
-              contrast_badge ~bg_color:Palette.indigo_600 "Auto Contrast Ink";
+          div
+            ~attrs:[ Dom.attr "data-qp-grid-3" "1" ]
+            ~style:Style.[ grid_cols 3; gap 14 ]
+            [
+              computed_swatch_tile ~name:"Electric Sky" ~token:"Palette.sky_400" ~bg_c:Palette.sky_400;
+              computed_swatch_tile ~name:"Mint Emerald" ~token:"Palette.emerald_400" ~bg_c:Palette.emerald_400;
+              computed_swatch_tile ~name:"Vivid Indigo" ~token:"Palette.indigo_600" ~bg_c:Palette.indigo_600;
+              computed_swatch_tile ~name:"Solar Amber" ~token:"Palette.amber_400" ~bg_c:Palette.amber_400;
+              computed_swatch_tile ~name:"Bright Coral" ~token:"Palette.rose_600" ~bg_c:Palette.rose_600;
+              computed_swatch_tile ~name:"Obsidian Card" ~token:"Palette.slate_800" ~bg_c:Palette.slate_800;
             ];
-            code_block ~lang:"ocaml"
-{|btn ~variant:Primary "Primary Action";;
-contrast_badge ~bg_color:Palette.indigo_600 "Auto Contrast Ink"|};
+          div ~style:Style.[ flex_row; flex_wrap; gap 10; pt 6 ] [
+            Dom.button
+              ~attrs:[ Dom.attr "type" "button"; Dom.attr "data-q-magnetic" "1"; Dom.attr "data-qp-trigger-toast" "All 629+ contrast pairs passed WCAG AA + APCA" ]
+              ~style:Style.[ px 16; py 9; rounded_lg; bg Palette.emerald_500; color Palette.slate_950; border ~width:0 (); bold; text_xs; cursor_pointer ]
+              [ text "Fire Success Toast" ];
+            Dom.button
+              ~attrs:[ Dom.attr "type" "button"; Dom.attr "data-q-magnetic" "1"; Dom.attr "data-qp-trigger-toast" "Press Ctrl+K anywhere to open the Portal Command Palette" ]
+              ~style:Style.[ px 16; py 9; rounded_lg; bg Palette.amber_400; color Palette.slate_950; border ~width:0 (); bold; text_xs; cursor_pointer ]
+              [ text "Fire Amber Toast" ];
+            Dom.button
+              ~attrs:[ Dom.attr "type" "button"; Dom.attr "data-q-magnetic" "1"; Dom.attr "data-qp-cmdk-open" "1" ]
+              ~style:Style.[ px 16; py 9; rounded_lg; bg Palette.indigo_600; color Palette.white; border ~width:0 (); bold; text_xs; cursor_pointer ]
+              [ text "Open Ctrl+K Portal" ];
           ];
         ];
 
-      div ~style:Style.[ grid_cols 2; gap 16 ] [
-        spotlight_card
-          ~title:"Headless WAI-ARIA Tabs & Accordion"
-          ~subtitle:"Built with Quartz.Headless (keyboard arrow navigation + semantic <details>)"
-          [
-            div ~style:Style.[ flex_col; gap 14 ] [
+      div
+        ~attrs:[ Dom.attr "data-qp-grid-2" "1" ]
+        ~style:Style.[ grid_cols 2; gap 20 ]
+        [
+          accent_card
+            ~accent:"cyan"
+            ~tag:"HEADLESS ARIA"
+            ~title:"WAI-ARIA Tabs & Zero-JS Accordion"
+            ~subtitle:"Keyboard arrow navigation with roving tabindex + native <details> disclosure."
+            [
               Headless.tabs
                 ~group_id:"comp-demo-tabs"
                 ~active_id:"signals-tab"
-                ~bar_style:Style.[ flex_row; gap 8 ]
+                ~bar_style:Style.[ flex_row; flex_wrap; gap 8 ]
                 ~tab_style:(fun is_active ->
-                  let bg_col = if is_active then Palette.sky_500 else Palette.slate_800 in
+                  let bg_col = if is_active then Palette.sky_400 else Palette.slate_800 in
                   let fg_col = if is_active then Palette.slate_950 else Palette.slate_200 in
                   Style.[
                     px 12;
-                    py 6;
-                    rounded_md;
+                    py 7;
+                    rounded_lg;
                     border ~width:0 ();
                     cursor_pointer;
                     bg bg_col;
                     color fg_col;
+                    text_xs;
                     bold;
                   ])
-                ~panel_style:Style.[ p 14; rounded_md; bg Palette.slate_950; border ~width:1 ~color:Palette.slate_800 () ]
+                ~panel_style:Style.[ p 16; rounded_lg; bg Palette.slate_950; border ~width:1 ~color:Palette.slate_800 () ]
                 tab_spec;
               Headless.accordion_item
                 ~open_:true
-                ~summary_style:Style.[ font_bold; color Palette.sky_400; cursor_pointer ]
-                ~panel_style:Style.[ pt 8; color Palette.slate_300 ]
-                ~summary_kids:[ text "Zero-JS Progressive Disclosure (<details>)" ]
-                [ text "Renders open/collapsible panels natively even with JavaScript completely disabled." ];
+                ~summary_style:Style.[ font_bold; color Palette.sky_400; cursor_pointer; text_sm ]
+                ~panel_style:Style.[ pt 8; color Palette.slate_300; text_sm ]
+                ~summary_kids:[ text "Progressive Disclosure (<details>)" ]
+                [ text "Renders crisp collapsible panels natively even if JavaScript is disabled." ];
             ];
-          ];
 
-        spotlight_card
-          ~title:"Combobox, Listbox & Tooltip"
-          ~subtitle:"WAI-ARIA combobox filtering and focus-managed listbox controls"
-          [
-            div ~style:Style.[ flex_col; gap 12 ] [
-              Headless.combobox
-                ~id:"target-combo"
-                ~list_id:"target-combo-list"
-                ~value:"GitHub Pages"
-                ~expanded:false
-                ~placeholder:"Search deploy targets..."
-                [ ("GitHub Pages", true); ("Cloudflare Workers", false); ("Vercel Edge", false); ("Docker + Fly.io", false) ];
-              Headless.listbox
-                ~id:"driver-listbox"
-                ~aria_label:"Database Backends"
-                [
-                  ("Node 22 node:sqlite", true, None);
-                  ("PostgreSQL (pg)", false, None);
-                  ("Turso / LibSQL Hrana", false, None);
-                  ("Pure-OCaml Embedded WAL", false, None);
-                ];
-              Headless.tooltip
-                ~trigger_id:"wcag-tip-btn"
-                ~tip_id:"wcag-tip-box"
-                ~text:"Verified >= 4.5:1 WCAG AA ratio"
-                (badge ~variant:Success "Hover for A11y Info");
+          accent_card
+            ~accent:"violet"
+            ~tag:"QUARTZ v4.3.0 PRIMITIVES"
+            ~title:"Error Boundary, Lazy Load & Draggable Physics"
+            ~subtitle:"Live demonstrations of Dom.error_boundary, Dom.lazy_load, and pointer drag-and-drop."
+            [
+              crash_isolated;
+              lazy_demo;
+              div
+                ~attrs:[ Dom.attr "data-q-draggable" "1" ]
+                ~style:Style.[ p 14; rounded_lg; bg Palette.indigo_600; color Palette.white; bold; text_xs; cursor_pointer; text_center ]
+                [ text "Drag Me Around ([data-q-draggable='1'])" ];
             ];
-          ];
-      ];
-
-      spotlight_card
-        ~title:"Data Views, Progress & Stepper"
-        ~subtitle:"Sortable data tables, progress meters, alerts, and release timelines"
-        [
-          div ~style:Style.[ flex_col; gap 16 ] [
-            alert ~variant:Primary ~title:"WCAG + APCA Verified"
-              "All components on this page passed contrast checking with 0 violations.";
-            stepper ~current_step:2 [ "Core AST"; "WAI-ARIA"; "SQL Driver"; "GitHub Pages" ];
-            progress_bar ~label:"Test Suite Coverage" ~pct:100.0 ~color:Palette.emerald_500 ();
-            progress_bar ~label:"WCAG AA + APCA Score" ~pct:100.0 ~color:Palette.sky_500 ();
-            data_table
-              ~columns:[
-                ("Module", fun (m, _, _, _) -> text m);
-                ("Package", fun (_, p, _, _) -> text p);
-                ("Runtime", fun (_, _, r, _) -> text r);
-                ("Status", fun (_, _, _, s) -> badge ~variant:Success s);
-              ]
-              ~rows:[
-                ("Signal / Resource", "quartz.core", "All Targets", "Stable");
-                ("Sql / Db_driver", "quartz.core + unix", "SQLite / PG / Redis", "Stable");
-                ("Scene3d (WGSL)", "quartz.browser", "WebGPU / WebGL2", "Stable");
-                ("Npm_plug / Worker", "quartz.core + unix", "esm.sh + Node.js", "Stable");
-              ];
-            timeline step_items;
-          ];
         ];
 
       accent_card
-        ~accent:"violet"
-        ~tag:"COLOR TOKENS & TOASTS"
-        ~title:"Interactive OKLCH Palette Swatches & Live Notifications"
-        ~subtitle:"Click any palette swatch to copy its Style.Palette identifier or trigger accessible aria-live toast notifications"
+        ~accent:"emerald"
+        ~tag:"DATA & PROGRESS"
+        ~title:"Stepper, Progress Meters, Data Table & Release Timeline"
+        ~subtitle:"High-contrast data presentation components built purely in OCaml."
         [
-          div
-            ~attrs:[ Dom.attr "data-qp-grid-3" "1" ]
-            ~style:Style.[ grid_cols 3; gap 12 ]
-            [
-              color_swatch_tile ~name:"Cyan Primary" ~token:"Palette.sky_500" ~hex_str:"#0ea5e9"
-                ~bg_c:Palette.sky_500 ~fg_c:Palette.slate_950 ~ratio_txt:"WCAG AAA | Dark Ink";
-              color_swatch_tile ~name:"Emerald Success" ~token:"Palette.emerald_500" ~hex_str:"#10b981"
-                ~bg_c:Palette.emerald_500 ~fg_c:Palette.slate_950 ~ratio_txt:"WCAG AA+ | Dark Ink";
-              color_swatch_tile ~name:"Indigo Accent" ~token:"Palette.indigo_600" ~hex_str:"#4f46e5"
-                ~bg_c:Palette.indigo_600 ~fg_c:Palette.white ~ratio_txt:"WCAG AA | Light Ink";
-              color_swatch_tile ~name:"Amber Warning" ~token:"Palette.amber_400" ~hex_str:"#fbbf24"
-                ~bg_c:Palette.amber_400 ~fg_c:Palette.slate_950 ~ratio_txt:"WCAG AAA | Dark Ink";
-              color_swatch_tile ~name:"Rose Danger" ~token:"Palette.rose_600" ~hex_str:"#e11d48"
-                ~bg_c:Palette.rose_600 ~fg_c:Palette.white ~ratio_txt:"WCAG AA | Light Ink";
-              color_swatch_tile ~name:"Obsidian Surface" ~token:"Palette.slate_800" ~hex_str:"#1e293b"
-                ~bg_c:Palette.slate_800 ~fg_c:Palette.slate_100 ~ratio_txt:"13.2:1 | Light Ink";
+          stepper ~current_step:3 [ "Pure Core"; "WAI-ARIA"; "SQL + Plugs"; "v4.3.0 Launch" ];
+          progress_bar ~label:"Page Budget Compliance (<= 64 kB)" ~pct:100.0 ~color:Palette.emerald_400 ();
+          progress_bar ~label:"WCAG 2.1 AA + APCA Score" ~pct:100.0 ~color:Palette.sky_400 ();
+          data_table
+            ~columns:[
+              ("Module", fun (m, _, _, _) -> text m);
+              ("Package", fun (_, p, _, _) -> text p);
+              ("Capabilities", fun (_, _, r, _) -> text r);
+              ("Status", fun (_, _, _, s) -> badge ~variant:Success s);
+            ]
+            ~rows:[
+              ("Signal / Promise / Context", "quartz.core", "Signals, Abort, Timers, Scope", "v4.3.0");
+              ("Api_router / Fetch / Env", "quartz.core + unix", "Full REST, Proxy, .env", "v4.3.0");
+              ("Sql / Db_driver", "quartz.core + unix", "SQLite, PG, LibSQL, Redis", "Stable");
+              ("Scene3d (WGSL)", "quartz.browser", "WebGPU & WebGL2 Shaders", "Stable");
             ];
-          div ~style:Style.[ flex_row; flex_wrap; gap 10; pt 6 ] [
-            Dom.button
-              ~attrs:[ Dom.attr "type" "button"; Dom.attr "data-qp-trigger-toast" "Deployment Check Passed: 0 WCAG violations" ]
-              ~style:Style.[ px 14; py 8; rounded_md; bg Palette.emerald_500; color Palette.slate_950; border ~width:0 (); bold; cursor_pointer ]
-              [ text "Trigger Success Toast" ];
-            Dom.button
-              ~attrs:[ Dom.attr "type" "button"; Dom.attr "data-qp-trigger-toast" "Rate Limit Warning: 2 tokens remaining in bucket" ]
-              ~style:Style.[ px 14; py 8; rounded_md; bg Palette.amber_400; color Palette.slate_950; border ~width:0 (); bold; cursor_pointer ]
-              [ text "Trigger Amber Toast" ];
-            Dom.button
-              ~attrs:[ Dom.attr "type" "button"; Dom.attr "data-qp-trigger-toast" "Quartz v4.2.3 Theme Token Copied!" ]
-              ~style:Style.[ px 14; py 8; rounded_md; bg Palette.indigo_600; color Palette.white; border ~width:0 (); bold; cursor_pointer ]
-              [ text "Trigger Indigo Toast" ];
-          ];
+          timeline step_items;
         ];
     ])

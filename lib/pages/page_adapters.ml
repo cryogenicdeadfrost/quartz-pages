@@ -28,65 +28,77 @@ export function verifySignature(payload: string, sig: string): boolean;|}
   in
   let gid = "cloud-deploy-tabs" in
   shell ~active_id:"adapters"
-    (div ~style:Style.[ flex_col; gap 24 ] [
-      div ~style:Style.[ flex_col; gap 8 ] [
-        badge ~variant:Primary "JS / NODE ADAPTERS & CODEGEN";
-        h1 ~style:Style.[ text_3xl; bold; m 0 ] [ text "Universal NPM Plugs, Translators & Cloud Targets" ];
-        p ~style:Style.[ color Palette.slate_300; m 0 ] [
-          text "Bridge directly to client ESM packages via Npm_plug, Node.js packages via Npm_server_plug, or convert existing HTML/TypeScript code into Quartz OCaml modules."
-        ];
-      ];
+    (div ~style:Style.[ flex_col; gap 40 ] [
+      page_intro
+        ~variant:Primary
+        ~tag:"JS / NODE ADAPTERS & CODEGEN"
+        ~title:"Universal NPM Plugs, Translators & Cloud Targets"
+        ~subtitle:"Mount client ESM packages via Npm_plug, run Node.js packages over NDJSON stdio with Npm_server_plug, or convert HTML and TypeScript declarations into typed OCaml."
+        ();
 
-      div ~style:Style.[ grid_cols 2; gap 16 ] [
-        spotlight_card
+      div ~attrs:[ Dom.attr "data-qp-grid-2" "1" ] ~style:Style.[ grid_cols 2; gap 20 ] [
+        accent_card
+          ~accent:"cyan"
+          ~tag:"IMPORT_HTML"
           ~title:"1. Live HTML + Tailwind -> Quartz OCaml"
-          ~subtitle:"Matches `quartz import-html <file.html>`"
+          ~subtitle:"Calls Import_html.convert_html_to_ocaml on native server or parses cleanly in browser."
           [
-            div ~style:Style.[ flex_col; gap 10 ] [
+            div ~style:Style.[ flex_col; gap 12 ] [
               Dom.textarea
                 ~id:"qp-html-src"
                 ~rows:4
                 ~value:sample_html
-                ~style:Style.[ p 8; rounded_md; bg Palette.slate_950; color Palette.slate_100; font_mono; text_xs; border ~width:1 ~color:Palette.slate_700 () ]
+                ~style:Style.[ p 10; rounded_lg; bg Palette.slate_950; color Palette.slate_100; font_mono; text_xs; border ~width:1 ~color:Palette.slate_700 () ]
                 ();
               Dom.button
-                ~attrs:[ Dom.attr "type" "button"; Dom.attr "data-qp-convert-html" "1" ]
-                ~style:Style.[ px 12; py 8; rounded_md; bg Palette.sky_500; color Palette.slate_950; border ~width:0 (); bold; cursor_pointer ]
+                ~attrs:[ Dom.attr "type" "button"; Dom.attr "data-qp-convert-html" "1"; Dom.attr "data-q-magnetic" "1" ]
+                ~style:Style.[ px 14; py 9; rounded_lg; bg Palette.sky_400; color Palette.slate_950; border ~width:0 (); bold; text_xs; cursor_pointer ]
                 [ text "Translate HTML -> Quartz OCaml" ];
               pre
                 ~attrs:[ Dom.attr "data-qp-html-out" "1" ]
-                ~style:Style.[ p 10; rounded_md; bg Palette.slate_950; color Palette.emerald_400; text_xs; font_mono; m 0; border ~width:1 ~color:Palette.slate_800 () ]
+                ~style:Style.[ p 12; rounded_lg; bg Palette.slate_950; color Palette.emerald_400; text_xs; font_mono; m 0; border ~width:1 ~color:Palette.slate_800 () ]
                 [ text initial_ocaml ];
             ];
           ];
 
-        spotlight_card
-          ~title:"2. Live TypeScript .d.ts -> OCaml Plug Codegen"
-          ~subtitle:"Matches `quartz gen-plug <pkg> <file.d.ts>`"
+        accent_card
+          ~accent:"emerald"
+          ~tag:"IMPORT_DTS"
+          ~title:"2. TypeScript .d.ts -> OCaml Plug Codegen"
+          ~subtitle:"Specify any npm package name to generate typed Npm_plug bindings."
           [
-            div ~style:Style.[ flex_col; gap 10 ] [
+            div ~style:Style.[ flex_col; gap 12 ] [
+              Dom.input
+                ~id:"qp-dts-pkg"
+                ~type_:"text"
+                ~value:"acme-crypto"
+                ~placeholder:"npm package name (e.g. stripe, zod, acme-crypto)"
+                ~style:Style.[ p 9; rounded_lg; bg Palette.slate_950; color Palette.slate_100; font_mono; text_xs; border ~width:1 ~color:Palette.slate_700 () ]
+                ();
               Dom.textarea
                 ~id:"qp-dts-src"
                 ~rows:4
                 ~value:sample_dts
-                ~style:Style.[ p 8; rounded_md; bg Palette.slate_950; color Palette.slate_100; font_mono; text_xs; border ~width:1 ~color:Palette.slate_700 () ]
+                ~style:Style.[ p 10; rounded_lg; bg Palette.slate_950; color Palette.slate_100; font_mono; text_xs; border ~width:1 ~color:Palette.slate_700 () ]
                 ();
               Dom.button
-                ~attrs:[ Dom.attr "type" "button"; Dom.attr "data-qp-convert-dts" "1" ]
-                ~style:Style.[ px 12; py 8; rounded_md; bg Palette.emerald_500; color Palette.slate_950; border ~width:0 (); bold; cursor_pointer ]
+                ~attrs:[ Dom.attr "type" "button"; Dom.attr "data-qp-convert-dts" "1"; Dom.attr "data-q-magnetic" "1" ]
+                ~style:Style.[ px 14; py 9; rounded_lg; bg Palette.emerald_500; color Palette.slate_950; border ~width:0 (); bold; text_xs; cursor_pointer ]
                 [ text "Generate Typed OCaml Plug" ];
               pre
                 ~attrs:[ Dom.attr "data-qp-dts-out" "1" ]
-                ~style:Style.[ p 10; rounded_md; bg Palette.slate_950; color Palette.sky_400; text_xs; font_mono; m 0; border ~width:1 ~color:Palette.slate_800 () ]
+                ~style:Style.[ p 12; rounded_lg; bg Palette.slate_950; color Palette.sky_400; text_xs; font_mono; m 0; border ~width:1 ~color:Palette.slate_800 () ]
                 [ text initial_plug ];
             ];
           ];
       ];
 
-      div ~style:Style.[ grid_cols 2; gap 16 ] [
-        spotlight_card
-          ~title:"3. Client ESM Island (`Quartz.Npm_plug`)"
-          ~subtitle:"Mounted declaratively with zero local node_modules"
+      div ~attrs:[ Dom.attr "data-qp-grid-2" "1" ] ~style:Style.[ grid_cols 2; gap 20 ] [
+        accent_card
+          ~accent:"violet"
+          ~tag:"ESM.SH ISLAND"
+          ~title:"3. Client ESM Widget (`Quartz.Npm_plug`)"
+          ~subtitle:"Mounted declaratively from esm.sh with zero local node_modules."
           [
             div ~style:Style.[ flex_col; gap 12 ] [
               confetti_plug;
@@ -97,34 +109,39 @@ export function verifySignature(payload: string, sig: string): boolean;|}
             ];
           ];
 
-        spotlight_card
-          ~title:"4. Server Node Worker (`Npm_server_plug` NDJSON IPC)"
-          ~subtitle:"Tests live Node `crypto.createHash('sha256')` via `/sandbox-api/node-plug`"
+        accent_card
+          ~accent:"amber"
+          ~tag:"NDJSON WORKER"
+          ~title:"4. Server Node Worker (`Npm_server_plug`)"
+          ~subtitle:"Runs Node crypto.createHash('sha256') via /sandbox-api/node-plug or WebCrypto on static Pages."
           [
-            div ~style:Style.[ flex_col; gap 10 ] [
+            div ~style:Style.[ flex_col; gap 12 ] [
               Dom.input
                 ~id:"qp-node-input"
                 ~type_:"text"
-                ~value:"quartz-v4.2.2"
+                ~value:"quartz-v4.3.0"
                 ~placeholder:"Payload to hash via Node / WebCrypto..."
+                ~style:Style.[ p 9; rounded_lg; bg Palette.slate_950; color Palette.slate_100; font_mono; text_xs; border ~width:1 ~color:Palette.slate_700 () ]
                 ();
               Dom.button
-                ~attrs:[ Dom.attr "type" "button"; Dom.attr "data-qp-run-node" "1" ]
-                ~style:Style.[ px 12; py 8; rounded_md; bg Palette.indigo_500; color Palette.white; border ~width:0 (); bold; cursor_pointer ]
-                [ text "Execute Worker Call (SHA-256 + Payload)" ];
+                ~attrs:[ Dom.attr "type" "button"; Dom.attr "data-qp-run-node" "1"; Dom.attr "data-q-magnetic" "1" ]
+                ~style:Style.[ px 14; py 9; rounded_lg; bg Palette.indigo_600; color Palette.white; border ~width:0 (); bold; text_xs; cursor_pointer ]
+                [ text "Execute Worker Call (SHA-256)" ];
               pre
                 ~attrs:[ Dom.attr "data-qp-node-out" "1" ]
-                ~style:Style.[ p 10; rounded_md; bg Palette.slate_950; color Palette.amber_400; text_xs; font_mono; m 0; border ~width:1 ~color:Palette.slate_800 () ]
+                ~style:Style.[ p 12; rounded_lg; bg Palette.slate_950; color Palette.amber_400; text_xs; font_mono; m 0; border ~width:1 ~color:Palette.slate_800 () ]
                 [ text "Ready to send NDJSON worker RPC frame." ];
             ];
           ];
       ];
 
-      spotlight_card
+      accent_card
+        ~accent:"rose"
+        ~tag:"DEPLOY EMITTERS"
         ~title:"Multi-Cloud Deploy Targets (`quartz deploy <target>`)"
-        ~subtitle:"One OCaml codebase emits valid production configs across static hosts, edge isolates, containers & unikernels"
+        ~subtitle:"One OCaml codebase emits configs across GitHub Pages, Cloudflare Workers, Vercel v3, Docker/Fly, and MirageOS 4."
         [
-          Dom.div ~attrs:[ Dom.attr "data-qp-tabs-root" gid ] ~style:Style.[ flex_col; gap 12 ] [
+          Dom.div ~attrs:[ Dom.attr "data-qp-tabs-root" gid ] ~style:Style.[ flex_col; gap 14 ] [
             div ~style:Style.[ flex_row; flex_wrap; gap 8 ] [
               tab_button ~group:gid ~tab_id:"ghpages" ~active:true "GitHub Pages";
               tab_button ~group:gid ~tab_id:"cf" ~active:false "Cloudflare Workers";

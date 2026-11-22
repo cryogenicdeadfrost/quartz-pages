@@ -1,10 +1,11 @@
-/* public/sandbox-client.js — Client Controller for Static & Live Dual-Runtime Interactivity
+/* public/sandbox-client.js — Quartz v4.3.0 Showcase Client Controller
    Powers:
-   - Tab groups, Copy buttons, Hero interactive workbench & WAI-ARIA tabs on static builds
-   - Real WCAG 2.1 + APCA Lc Contrast Calculator
-   - Persistent Small Relational SQL Database (@sqlite.org/sqlite-wasm when loaded, or synchronous WAL engine)
-   - Service Worker + Direct In-Memory Middleware & API Sandbox Fallback
-   - Live HTML+Tailwind -> OCaml & TypeScript .d.ts -> OCaml Translators */
+   - Ambient cursor orb, subtle 3D card tilt, scroll-reveal observer, live accent themes
+   - Portal-mounted Ctrl+K Command Palette with live filtering
+   - View Transitions API tab switching + Playground api/catalog.json loader
+   - Live WCAG 2.1 + APCA Lc Contrast Calculator
+   - IndexedDB Service Worker / Live OCaml Api_router client (GET/POST/PUT/DELETE)
+   - Persistent SQL workbench + live HTML->OCaml & .d.ts->OCaml translators */
 
 (function () {
   "use strict";
@@ -12,23 +13,20 @@
   const root = document.querySelector("[data-qp-base]");
   const BASE_PATH = root ? (root.getAttribute("data-qp-base") || "") : "";
   const SW_URL = root ? (root.getAttribute("data-qp-sw") || "/sw.js") : "/sw.js";
+  const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   let lastEtag = "";
   let inMemoryTokens = 4;
   let lastTokenTick = Date.now();
+  let isLiveServer = Boolean(window.__qLive);
+  let catalogCache = null;
 
   const SEED_ROWS = [
     { id: 1, title: "Verify WCAG AA + APCA luminance matrix", subsystem: "Contrast", status: "done", priority: 1 },
     { id: 2, title: "Benchmark HTTP/1.1 keep-alive pool", subsystem: "Server", status: "done", priority: 2 },
     { id: 3, title: "Test Node 22 node:sqlite bridge", subsystem: "Db_driver", status: "active", priority: 1 },
-    { id: 4, title: "Wire Service Worker /sandbox-api router", subsystem: "Middleware", status: "active", priority: 2 },
+    { id: 4, title: "Wire IndexedDB Service Worker API router", subsystem: "Api_router", status: "active", priority: 2 },
     { id: 5, title: "Compile WebGPU WGSL torus pipeline", subsystem: "Scene3d", status: "queued", priority: 3 }
   ];
-
-  // Register Service Worker on GitHub Pages / static origins when available
-  function updateModePill(label) {
-    const pill = document.querySelector("[data-qp-runtime-pill]");
-    if (pill) pill.textContent = label;
-  }
 
   function showToast(msg) {
     const el = document.querySelector("[data-qp-toast]");
@@ -39,11 +37,38 @@
     el._t = setTimeout(() => { el.style.display = "none"; }, 2600);
   }
 
-  if (window.__qLive) {
-    updateModePill("Mode: Live OCaml Server");
+  function updateModePill(label) {
+    const pill = document.querySelector("[data-qp-runtime-pill]");
+    if (pill) pill.textContent = label;
+  }
+
+  function withTransition(fn) {
+    if (!reducedMotion && typeof document.startViewTransition === "function") {
+      document.startViewTransition(fn);
+    } else {
+      fn();
+    }
+  }
+
+  // Restore saved accent theme immediately
+  function applyTheme(name, announce) {
+    const clean = ["cyan", "emerald", "violet", "coral"].includes(name) ? name : "cyan";
+    if (clean === "cyan") document.documentElement.removeAttribute("data-qp-theme");
+    else document.documentElement.setAttribute("data-qp-theme", clean);
+    try { localStorage.setItem("qp_theme_v43", clean); } catch (_) {}
+    if (announce) showToast("Switched accent theme: " + clean);
+  }
+  try {
+    const savedTheme = localStorage.getItem("qp_theme_v43");
+    if (savedTheme) applyTheme(savedTheme, false);
+  } catch (_) {}
+
+  // Detect live OCaml server vs static GitHub Pages Service Worker
+  if (isLiveServer) {
+    updateModePill("Mode: Live OCaml Server (v4.3.0)");
   } else if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register(SW_URL).then(() => {
-      updateModePill("Mode: Static GH Pages (SW Ready)");
+      updateModePill("Mode: Static Pages (SW + IndexedDB)");
     }).catch(() => {
       updateModePill("Mode: Static Browser Sandbox");
     });
@@ -51,22 +76,156 @@
     updateModePill("Mode: Static Browser Sandbox");
   }
 
-  // 1. Tabs & Copy-to-Clipboard
-  document.addEventListener("click", (ev) => {
-    const tabBtn = ev.target.closest("[data-qp-tab-btn]");
-    if (tabBtn) {
-      const grp = tabBtn.getAttribute("data-qp-tab-group");
-      const tgt = tabBtn.getAttribute("data-qp-tab-btn");
+  // 1. Cursor orb + subtle 3D tilt cards (restrained, respects reduced-motion)
+  if (!reducedMotion) {
+    const orb = document.querySelector("[data-qp-cursor-orb]");
+    document.addEventListener("mousemove", (ev) => {
+      if (orb) {
+        orb.style.transform = `translate3d(${ev.clientX - 180}px, ${ev.clientY - 180}px, 0)`;
+      }
+      const card = ev.target.closest('[data-qp-tilt="1"]');
+      document.querySelectorAll('[data-qp-tilt="1"]').forEach((c) => {
+        if (c !== card) c.style.transform = "";
+      });
+      if (card) {
+        const r = card.getBoundingClientRect();
+        const px = (ev.clientX - r.left) / r.width - 0.5;
+        const py = (ev.clientY - r.top) / r.height - 0.5;
+        card.style.transform = `perspective(900px) rotateX(${(-py * 4.5).toFixed(2)}deg) rotateY(${(px * 4.5).toFixed(2)}deg) translateY(-2px)`;
+      }
+    });
+  }
+
+  // 2. Staggered IntersectionObserver scroll reveal
+  const revealNodes = Array.from(document.querySelectorAll("[data-qp-reveal]"));
+  if (reducedMotion || typeof IntersectionObserver !== "function") {
+    revealNodes.forEach((n) => n.setAttribute("data-qp-reveal", "in"));
+  } else {
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.setAttribute("data-qp-reveal", "in");
+          io.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.06, rootMargin: "0px 0px -24px 0px" });
+    revealNodes.forEach((n, idx) => {
+      n.style.transitionDelay = `${Math.min(idx * 45, 220)}ms`;
+      io.observe(n);
+    });
+  }
+
+  // 3. Portal Ctrl+K Command Palette
+  function openCmdK() {
+    const bd = document.querySelector("[data-qp-cmdk-backdrop]");
+    if (!bd) return;
+    bd.style.display = "flex";
+    const inp = document.getElementById("qp-cmdk-input");
+    if (inp) { inp.value = ""; filterCmdK(""); inp.focus(); }
+  }
+  function closeCmdK() {
+    const bd = document.querySelector("[data-qp-cmdk-backdrop]");
+    if (bd) bd.style.display = "none";
+  }
+  function filterCmdK(q) {
+    const needle = (q || "").trim().toLowerCase();
+    document.querySelectorAll("[data-qp-cmdk-item]").forEach((el) => {
+      const hay = el.getAttribute("data-qp-cmdk-item") || "";
+      el.style.display = (!needle || hay.includes(needle)) ? "flex" : "none";
+    });
+  }
+  document.addEventListener("keydown", (ev) => {
+    if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "k") {
+      ev.preventDefault();
+      const bd = document.querySelector("[data-qp-cmdk-backdrop]");
+      if (bd && bd.style.display === "flex") closeCmdK();
+      else openCmdK();
+    } else if (ev.key === "Escape") {
+      closeCmdK();
+    }
+  });
+  document.addEventListener("input", (ev) => {
+    if (ev.target && ev.target.id === "qp-cmdk-input") filterCmdK(ev.target.value);
+  });
+
+  // 4. Tabs, Copy, Swatches, Theme Dots, Command Palette Triggers & Catalog Loader
+  function switchTab(grp, tgt) {
+    withTransition(() => {
       document.querySelectorAll(`[data-qp-tab-btn][data-qp-tab-group="${grp}"]`).forEach((b) => {
         const active = b.getAttribute("data-qp-tab-btn") === tgt;
         b.setAttribute("aria-pressed", active ? "true" : "false");
-        b.style.backgroundColor = active ? "#0ea5e9" : "#1e293b";
+        b.style.backgroundColor = active ? "#38bdf8" : "#1e293b";
         b.style.color = active ? "#020617" : "#e2e8f0";
       });
       document.querySelectorAll(`[data-qp-tab-pane][data-qp-tab-group="${grp}"]`).forEach((p) => {
-        const show = p.getAttribute("data-qp-tab-pane") === tgt;
-        p.style.display = show ? "" : "none";
+        p.style.display = p.getAttribute("data-qp-tab-pane") === tgt ? "" : "none";
       });
+    });
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  function renderCatalogItem(item) {
+    const viewer = document.querySelector("[data-qp-catalog-viewer]");
+    if (!viewer || !item) return;
+    const gid = "dyn-snip-" + item.id;
+    const tabs = [
+      ["ocaml", "OCaml Source", "ocaml", item.ocaml],
+      ["tui", "Terminal TUI", "text", item.tui],
+      ["html", "HTML DOM", "html", item.html],
+      ["md", "Markdown", "markdown", item.markdown],
+      ["scene", "Scene JSON", "json", item.jsonScene]
+    ];
+    const btns = tabs.map(([id, lbl], i) =>
+      `<button type="button" data-qp-tab-btn="${id}" data-qp-tab-group="${gid}" aria-pressed="${i === 0}" style="padding:7px 14px;border-radius:8px;background:${i === 0 ? "#38bdf8" : "#1e293b"};color:${i === 0 ? "#020617" : "#e2e8f0"};border:0;font-size:12px;font-weight:700;cursor:pointer">${lbl}</button>`
+    ).join("");
+    const panes = tabs.map(([id, _, lang, code], i) =>
+      `<div data-qp-tab-pane="${id}" data-qp-tab-group="${gid}" style="${i === 0 ? "" : "display:none"}"><pre style="padding:14px;margin:0;border-radius:10px;background:#020617;border:1px solid #1e293b;color:#e2e8f0;font-size:12px;overflow-x:auto"><code>${escapeHtml(code)}</code></pre></div>`
+    ).join("");
+    withTransition(() => {
+      viewer.innerHTML = `<div style="display:flex;flex-direction:column;gap:14px;padding:20px;border-radius:12px;background:#0f172a;border:1px solid #1e293b"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><strong style="font-size:16px;color:#f8fafc">${escapeHtml(item.title)}</strong><span style="font-size:12px;color:#38bdf8">${escapeHtml(item.category)}</span></div><p style="margin:0;font-size:14px;color:#cbd5e1">${escapeHtml(item.summary)}</p><div style="display:flex;flex-wrap:wrap;gap:8px">${btns}</div>${panes}</div>`;
+    });
+  }
+
+  document.addEventListener("click", async (ev) => {
+    const themeDot = ev.target.closest("[data-qp-theme-dot]");
+    if (themeDot) {
+      applyTheme(themeDot.getAttribute("data-qp-theme-dot"), true);
+      return;
+    }
+
+    if (ev.target.closest("[data-qp-cmdk-open]")) { openCmdK(); return; }
+    if (ev.target.closest("[data-qp-cmdk-close]") || ev.target.hasAttribute("data-qp-cmdk-backdrop")) {
+      closeCmdK();
+      return;
+    }
+
+    const tabBtn = ev.target.closest("[data-qp-tab-btn]");
+    if (tabBtn) {
+      switchTab(tabBtn.getAttribute("data-qp-tab-group"), tabBtn.getAttribute("data-qp-tab-btn"));
+      return;
+    }
+
+    const catBtn = ev.target.closest("[data-qp-catalog-select]");
+    if (catBtn) {
+      const sid = catBtn.getAttribute("data-qp-catalog-select");
+      document.querySelectorAll("[data-qp-catalog-select]").forEach((b) => {
+        const active = b === catBtn;
+        b.style.backgroundColor = active ? "#38bdf8" : "#1e293b";
+        b.style.color = active ? "#020617" : "#e2e8f0";
+      });
+      try {
+        if (!catalogCache) {
+          const r = await fetch((BASE_PATH || "") + "/api/catalog.json");
+          if (r.ok) catalogCache = await r.json();
+        }
+        if (Array.isArray(catalogCache)) {
+          const found = catalogCache.find((x) => x.id === sid);
+          if (found) renderCatalogItem(found);
+        }
+      } catch (_) {}
       return;
     }
 
@@ -85,7 +244,7 @@
     if (swatchBtn) {
       const tok = swatchBtn.getAttribute("data-qp-copy-swatch") || "";
       if (navigator.clipboard) navigator.clipboard.writeText(tok).catch(() => {});
-      showToast("Copied token: " + tok);
+      showToast("Copied Quartz token: " + tok);
       return;
     }
 
@@ -95,9 +254,8 @@
       return;
     }
 
-    // WAI-ARIA Headless.tabs fallback for static export
     const ariaTab = ev.target.closest('[role="tab"][data-q-tab-target]');
-    if (ariaTab && !window.__qLive) {
+    if (ariaTab && !isLiveServer) {
       const tablist = ariaTab.closest('[role="tablist"]');
       if (!tablist) return;
       const targetId = ariaTab.getAttribute("data-q-tab-target");
@@ -105,7 +263,7 @@
         const sel = t.getAttribute("data-q-tab-target") === targetId;
         t.setAttribute("aria-selected", sel ? "true" : "false");
         t.setAttribute("tabindex", sel ? "0" : "-1");
-        t.style.backgroundColor = sel ? "#0ea5e9" : "#1e293b";
+        t.style.backgroundColor = sel ? "#38bdf8" : "#1e293b";
         t.style.color = sel ? "#020617" : "#e2e8f0";
       });
       const wrapper = tablist.parentElement;
@@ -117,7 +275,7 @@
     }
   });
 
-  // 2. Hero Interactive Preview Widget
+  // 5. Hero Interactive Preview Widget
   let heroReplicas = 3;
   let heroReqs = 42;
   document.addEventListener("click", (ev) => {
@@ -129,153 +287,134 @@
     else if (op === "reset") { heroReplicas = 3; heroReqs = 42; }
     const sub = document.querySelector("[data-qp-hero-sub]");
     if (sub) {
-      const cap = heroReqs * 1200 + heroReplicas * 4500;
-      sub.textContent = `Active replicas: ${heroReplicas} | Capacity: ${cap.toLocaleString()} req/s | ${heroReqs} requests handled`;
+      const rps = heroReplicas * 4500 + heroReqs * 120;
+      sub.textContent = `Active replicas: ${heroReplicas} | Capacity: ${rps.toLocaleString()} req/s | ${heroReqs} requests handled`;
     }
   });
 
-  // 3. Real WCAG 2.1 + APCA Contrast Calculator
+  // 6. Live WCAG 2.1 + APCA Contrast Analyzer
   function hexToRgb(hex) {
-    const c = hex.replace("#", "");
-    return [parseInt(c.slice(0, 2), 16), parseInt(c.slice(2, 4), 16), parseInt(c.slice(4, 6), 16)];
+    const c = (hex || "#000000").replace("#", "");
+    return [parseInt(c.slice(0, 2), 16) || 0, parseInt(c.slice(2, 4), 16) || 0, parseInt(c.slice(4, 6), 16) || 0];
   }
-  function relLum(hex) {
-    const [r, g, b] = hexToRgb(hex).map((v) => {
-      const s = v / 255.0;
+  function relLum(rgb) {
+    const lin = rgb.map((v) => {
+      const s = v / 255;
       return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
     });
-    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2];
   }
-  function updateContrastCalc() {
+  function calcApca(fgRgb, bgRgb) {
+    const y = (rgb) => 0.2126729 * Math.pow(rgb[0] / 255, 2.4) + 0.7151522 * Math.pow(rgb[1] / 255, 2.4) + 0.072175 * Math.pow(rgb[2] / 255, 2.4);
+    const yt = y(fgRgb), yb = y(bgRgb);
+    if (yb > yt) return (Math.pow(yb, 0.56) - Math.pow(yt, 0.57)) * 1.14 * 100;
+    return (Math.pow(yb, 0.65) - Math.pow(yt, 0.62)) * 1.14 * 100;
+  }
+  function refreshContrast() {
     const fgEl = document.getElementById("qp-fg-pick");
     const bgEl = document.getElementById("qp-bg-pick");
     const sample = document.querySelector("[data-qp-contrast-sample]");
-    const readout = document.querySelector("[data-qp-contrast-readout]");
-    if (!fgEl || !bgEl || !sample || !readout) return;
-    const fg = fgEl.value, bg = bgEl.value;
-    sample.style.color = fg;
-    sample.style.backgroundColor = bg;
-    const l1 = relLum(fg), l2 = relLum(bg);
+    const out = document.querySelector("[data-qp-contrast-readout]");
+    if (!fgEl || !bgEl || !sample || !out) return;
+    sample.style.color = fgEl.value;
+    sample.style.backgroundColor = bgEl.value;
+    const l1 = relLum(hexToRgb(fgEl.value)), l2 = relLum(hexToRgb(bgEl.value));
     const ratio = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
-    const grade = ratio >= 7.0 ? "AAA PASS" : (ratio >= 4.5 ? "AA PASS" : (ratio >= 3.0 ? "AA Large" : "FAIL"));
-    readout.textContent = `WCAG Ratio: ${ratio.toFixed(2)}:1 (${grade})`;
-    readout.style.color = ratio >= 4.5 ? "#34d399" : "#fb7185";
+    const lc = calcApca(hexToRgb(fgEl.value), hexToRgb(bgEl.value));
+    const grade = ratio >= 7.0 ? "AAA PASS" : ratio >= 4.5 ? "AA PASS" : ratio >= 3.0 ? "AA LARGE" : "FAIL";
+    out.textContent = `WCAG Ratio: ${ratio.toFixed(2)}:1 (${grade}) | APCA Lc: ${Math.abs(lc).toFixed(1)}`;
+    out.style.color = ratio >= 4.5 ? "#34d399" : ratio >= 3.0 ? "#fbbf24" : "#fb7185";
   }
   document.addEventListener("input", (ev) => {
-    if (ev.target && (ev.target.id === "qp-fg-pick" || ev.target.id === "qp-bg-pick")) updateContrastCalc();
+    if (ev.target && (ev.target.id === "qp-fg-pick" || ev.target.id === "qp-bg-pick")) refreshContrast();
   });
 
-  // 4. Browser WAL SQL Database Engine (with optional @sqlite.org/sqlite-wasm hydration)
-  const DB_KEY = "quartz_pages_wal_tasks_v1";
-  let sqliteWasmDb = null;
-
+  // 7. Browser Local SQL Store + Backend API Workbench
+  const STORAGE_KEY = "quartz_pages_tasks_v43";
   function loadLocalTasks() {
     try {
-      const raw = localStorage.getItem(DB_KEY);
+      const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed)) return parsed;
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
       }
     } catch (_) {}
     return SEED_ROWS.map((r) => Object.assign({}, r));
   }
-
   function saveLocalTasks(rows) {
-    try { localStorage.setItem(DB_KEY, JSON.stringify(rows)); } catch (_) {}
-  }
-
-  if (document.querySelector("[data-qp-sql-workbench]")) {
-    import("https://esm.sh/@sqlite.org/sqlite-wasm@3.47.2-build1").then(async (mod) => {
-      try {
-        const sqlite3 = await mod.default();
-        const db = new sqlite3.oo1.DB(":memory:", "ct");
-        db.exec("CREATE TABLE tasks (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, subsystem TEXT NOT NULL, status TEXT NOT NULL, priority INTEGER NOT NULL);");
-        const initial = loadLocalTasks();
-        initial.forEach((r) => {
-          db.exec({
-            sql: "INSERT INTO tasks (id, title, subsystem, status, priority) VALUES (?, ?, ?, ?, ?)",
-            bind: [r.id, r.title, r.subsystem, r.status, r.priority]
-          });
-        });
-        sqliteWasmDb = db;
-        updateModePill("Mode: Static GH Pages + SQLite WASM");
-      } catch (_) {}
-    }).catch(() => {});
-  }
-
-  function execLocalSql(sqlRaw) {
-    const sql = sqlRaw.trim().replace(/;$/, "");
-    const upper = sql.toUpperCase();
-    if (sqliteWasmDb) {
-      if (upper.startsWith("SELECT")) {
-        const rows = [];
-        sqliteWasmDb.exec({ sql, rowMode: "object", callback: (r) => rows.push(r) });
-        return { ok: true, driver: "sqlite-wasm", rows };
-      } else {
-        sqliteWasmDb.exec(sql);
-        const rows = [];
-        sqliteWasmDb.exec({ sql: "SELECT id, title, subsystem, status, priority FROM tasks ORDER BY priority ASC", rowMode: "object", callback: (r) => rows.push(r) });
-        saveLocalTasks(rows);
-        return { ok: true, driver: "sqlite-wasm", rows };
-      }
-    }
-    let rows = loadLocalTasks();
-    if (upper.startsWith("SELECT")) {
-      const whereMatch = sql.match(/WHERE\s+(\w+)\s*=\s*'([^']*)'/i);
-      if (whereMatch) rows = rows.filter((r) => String(r[whereMatch[1]]) === whereMatch[2]);
-      if (/ORDER\s+BY\s+priority\s+DESC/i.test(sql)) rows.sort((a, b) => b.priority - a.priority);
-      else if (/ORDER\s+BY\s+id\s+DESC/i.test(sql)) rows.sort((a, b) => b.id - a.id);
-      else rows.sort((a, b) => a.priority - b.priority);
-      return { ok: true, driver: "browser-wal", rows };
-    }
-    if (upper.startsWith("INSERT")) {
-      const vals = sql.match(/VALUES\s*\((.+)\)/i);
-      if (vals) {
-        const parts = vals[1].split(",").map((s) => s.trim().replace(/^'|'$/g, ""));
-        const nextId = rows.reduce((m, r) => Math.max(m, r.id), 0) + 1;
-        rows.push({ id: nextId, title: parts[0] || "Custom Row", subsystem: parts[1] || "Sql", status: parts[2] || "active", priority: Number(parts[3] || 2) });
-        saveLocalTasks(rows);
-      }
-      return { ok: true, driver: "browser-wal", rows };
-    }
-    if (upper.startsWith("DELETE")) {
-      const w = sql.match(/WHERE\s+id\s*=\s*(\d+)/i);
-      if (w) rows = rows.filter((r) => r.id !== Number(w[1]));
-      else rows = [];
-      saveLocalTasks(rows);
-      return { ok: true, driver: "browser-wal", rows };
-    }
-    return { ok: true, driver: "browser-wal", rows };
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(rows)); } catch (_) {}
   }
 
   function renderSqlTable(rows) {
     const host = document.querySelector("[data-qp-sql-result]");
     if (!host) return;
-    const trHtml = (rows || []).map((r) =>
-      `<tr><td style="padding:8px;border-bottom:1px solid #1e293b">${r.id}</td><td style="padding:8px;border-bottom:1px solid #1e293b">${r.title}</td><td style="padding:8px;border-bottom:1px solid #1e293b">${r.subsystem}</td><td style="padding:8px;border-bottom:1px solid #1e293b">${r.status}</td><td style="padding:8px;border-bottom:1px solid #1e293b">${r.priority}</td></tr>`
+    if (!rows || !rows.length) {
+      host.innerHTML = '<div style="padding:12px;color:#94a3b8;font-size:12px">0 rows returned.</div>';
+      return;
+    }
+    const cols = Object.keys(rows[0]);
+    const ths = cols.map((c) => `<th style="text-align:left;padding:8px;border-bottom:1px solid #334155;color:#38bdf8;font-size:12px">${escapeHtml(c)}</th>`).join("");
+    const trs = rows.map((r) =>
+      `<tr>${cols.map((c) => `<td style="padding:8px;border-bottom:1px solid #1e293b;color:#e2e8f0;font-size:12px">${escapeHtml(r[c])}</td>`).join("")}</tr>`
     ).join("");
-    host.innerHTML = `<table style="width:100%;border-collapse:collapse;font-size:13px;color:#e2e8f0"><thead><tr style="text-align:left;color:#38bdf8;border-bottom:1px solid #334155"><th style="padding:8px">id</th><th style="padding:8px">title</th><th style="padding:8px">subsystem</th><th style="padding:8px">status</th><th style="padding:8px">prio</th></tr></thead><tbody>${trHtml}</tbody></table>`;
+    host.innerHTML = `<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse"><thead><tr>${ths}</tr></thead><tbody>${trs}</tbody></table></div>`;
   }
 
-  // Fallback in-memory API handler if SW is not active yet
-  function runFallbackApi(method, path, bodyText, mwList, sendBearer) {
-    const trace = ["client-sandbox-router"];
-    if (mwList.includes("rate")) {
-      const now = Date.now();
-      inMemoryTokens = Math.min(4, inMemoryTokens + (now - lastTokenTick) / 1000.0 * 0.8);
-      lastTokenTick = now;
-      if (inMemoryTokens < 1) return { status: 429, body: { ok: false, error: "Too Many Requests (rate_cop)", trace } };
-      inMemoryTokens -= 1;
-      trace.push("rate_cop:pass");
+  function execLocalSql(sqlRaw) {
+    const sql = (sqlRaw || "").trim();
+    let rows = loadLocalTasks();
+    if (/^INSERT\s+INTO\s+tasks/i.test(sql)) {
+      const m = sql.match(/VALUES\s*\(\s*'([^']+)'\s*,\s*'([^']+)'\s*,\s*'([^']+)'\s*,\s*(\d+)\s*\)/i);
+      const nextId = rows.reduce((mx, r) => Math.max(mx, r.id), 0) + 1;
+      rows.push({
+        id: nextId,
+        title: m ? m[1] : "Inserted SQL Row",
+        subsystem: m ? m[2] : "Sql",
+        status: m ? m[3] : "active",
+        priority: m ? Number(m[4]) : 1
+      });
+      saveLocalTasks(rows);
+      return { ok: true, changes: 1, rows };
     }
-    if (mwList.includes("csrf") && (method === "POST" || method === "DELETE")) {
-      return { status: 403, body: { ok: false, error: "Forbidden: CSRF token missing", trace } };
+    if (/^DELETE\s+FROM\s+tasks/i.test(sql)) {
+      const m = sql.match(/WHERE\s+id\s*=\s*(\d+)/i);
+      rows = m ? rows.filter((r) => r.id !== Number(m[1])) : [];
+      saveLocalTasks(rows);
+      return { ok: true, changes: 1, rows };
+    }
+    if (/^UPDATE\s+tasks/i.test(sql)) {
+      const ms = sql.match(/status\s*=\s*'([^']+)'/i);
+      const mi = sql.match(/WHERE\s+id\s*=\s*(\d+)/i);
+      if (ms && mi) {
+        rows = rows.map((r) => (r.id === Number(mi[1]) ? Object.assign({}, r, { status: ms[1] }) : r));
+        saveLocalTasks(rows);
+      }
+      return { ok: true, changes: 1, rows };
+    }
+    const whereStatus = sql.match(/WHERE\s+status\s*=\s*'([^']+)'/i);
+    let filtered = whereStatus ? rows.filter((r) => r.status === whereStatus[1]) : rows.slice();
+    filtered.sort((a, b) => a.priority - b.priority || a.id - b.id);
+    return { ok: true, driver: "browser-wal-v43", count: filtered.length, rows: filtered };
+  }
+
+  function runFallbackApi(method, path, bodyText, mw, sendBearer) {
+    const trace = ["fallback_sandbox_v43"];
+    if (mw.includes("rate")) {
+      const now = Date.now();
+      inMemoryTokens = Math.min(4, inMemoryTokens + (now - lastTokenTick) / 1250);
+      lastTokenTick = now;
+      if (inMemoryTokens < 1) {
+        trace.push("rate_cop:429_throttled");
+        return { status: 429, body: { ok: false, error: "Rate limit exceeded (4 req / 5s)", trace } };
+      }
+      inMemoryTokens -= 1;
+      trace.push(`rate_cop:ok(${inMemoryTokens.toFixed(1)} left)`);
     }
     if (path.includes("/admin/metrics") && !sendBearer) {
       return { status: 401, body: { ok: false, error: "Unauthorized: Bearer token missing", trace } };
     }
     if (path.endsWith("/health")) {
-      return { status: 200, body: { ok: true, runtime: "browser-sandbox", trace } };
+      return { status: 200, body: { ok: true, runtime: "browser-sandbox-v4.3.0", trace } };
     }
     let rows = loadLocalTasks();
     if (path.endsWith("/tasks") && method === "POST") {
@@ -284,7 +423,21 @@
       const nextId = rows.reduce((m, r) => Math.max(m, r.id), 0) + 1;
       rows.push({ id: nextId, title: parsed.title || "API Task", subsystem: parsed.subsystem || "Api", status: parsed.status || "active", priority: Number(parsed.priority || 1) });
       saveLocalTasks(rows);
-      return { status: 201, body: { ok: true, driver: "browser-wal", rows, trace } };
+      return { status: 201, body: { ok: true, driver: "browser-wal", count: rows.length, rows, trace } };
+    }
+    if (path.includes("/tasks/") && method === "PUT") {
+      const id = Number(path.split("/").pop());
+      let parsed = {};
+      try { parsed = JSON.parse(bodyText); } catch (_) {}
+      rows = rows.map((r) => (r.id === id ? Object.assign({}, r, { status: parsed.status || "done" }) : r));
+      saveLocalTasks(rows);
+      return { status: 200, body: { ok: true, driver: "browser-wal", updatedId: id, rows, trace } };
+    }
+    if (path.includes("/tasks/") && method === "DELETE") {
+      const id = Number(path.split("/").pop());
+      rows = rows.filter((r) => r.id !== id);
+      saveLocalTasks(rows);
+      return { status: 200, body: { ok: true, driver: "browser-wal", deletedId: id, rows, trace } };
     }
     if (path.endsWith("/reset")) {
       rows = SEED_ROWS.map((r) => Object.assign({}, r));
@@ -308,33 +461,23 @@
       const sendBearer = document.getElementById("qp-mw-bearer").checked;
 
       const outEl = document.querySelector("[data-qp-api-output]");
-      const effectivePath = window.__qLive && method === "POST" && path === "/sandbox-api/tasks"
-        ? "/sandbox-api/tasks/create"
-        : path;
-      const targetUrl = (BASE_PATH || "") + effectivePath;
+      const targetUrl = (BASE_PATH || "") + path;
       const headers = { "x-qp-mw": mw.join(",") };
       if (sendBearer) headers["authorization"] = "Bearer quartz-demo-token";
       if (mw.includes("etag") && lastEtag && method === "GET") headers["if-none-match"] = lastEtag;
 
       let reqBody = undefined;
-      if (method === "POST") {
-        if (window.__qLive) {
-          headers["content-type"] = "application/x-www-form-urlencoded";
-          try {
-            const j = JSON.parse(bodyRaw);
-            reqBody = new URLSearchParams(j).toString();
-          } catch (_) { reqBody = bodyRaw; }
-        } else {
-          headers["content-type"] = "application/json";
-          reqBody = bodyRaw;
-        }
+      if (method === "POST" || method === "PUT") {
+        headers["content-type"] = "application/json";
+        reqBody = bodyRaw;
       }
 
       try {
-        if (!window.__qLive && !(navigator.serviceWorker && navigator.serviceWorker.controller)) {
+        if (!isLiveServer && !(navigator.serviceWorker && navigator.serviceWorker.controller)) {
           const fb = runFallbackApi(method, path, bodyRaw, mw, sendBearer);
           outEl.textContent = `HTTP ${fb.status}\n` + JSON.stringify(fb.body, null, 2);
           if (fb.body.rows) renderSqlTable(fb.body.rows);
+          showToast(`${method} ${path} -> HTTP ${fb.status}`);
           return;
         }
         const res = await fetch(targetUrl, { method, headers, body: reqBody });
@@ -342,27 +485,23 @@
         if (et) lastEtag = et;
         const txt = res.status === 304 ? "(304 Not Modified — cached via ETag)" : await res.text();
         outEl.textContent = `HTTP ${res.status} | X-Request-Id: ${res.headers.get("x-request-id") || "-"}\n` + txt;
+        showToast(`${method} ${path} -> HTTP ${res.status}`);
         try {
           const parsed = JSON.parse(txt);
           if (parsed.rows) renderSqlTable(parsed.rows);
         } catch (_) {}
-      } catch (err) {
+      } catch (_) {
         const fb = runFallbackApi(method, path, bodyRaw, mw, sendBearer);
         outEl.textContent = `HTTP ${fb.status} (Local Sandbox)\n` + JSON.stringify(fb.body, null, 2);
       }
       return;
     }
 
-    const resetBtn = ev.target.closest("[data-qp-reset-db]");
-    if (resetBtn) {
+    if (ev.target.closest("[data-qp-reset-db]")) {
       saveLocalTasks(SEED_ROWS.map((r) => Object.assign({}, r)));
       renderSqlTable(SEED_ROWS);
-      showToast("Reset sandbox SQL database to seed state");
-      if (window.__qLive) {
-        fetch((BASE_PATH || "") + "/sandbox-api/reset", { method: "POST" }).catch(() => {});
-      } else {
-        fetch((BASE_PATH || "") + "/sandbox-api/reset", { method: "POST" }).catch(() => {});
-      }
+      showToast("Reset sandbox database to seed rows");
+      fetch((BASE_PATH || "") + "/sandbox-api/reset", { method: "POST" }).catch(() => {});
       return;
     }
 
@@ -372,21 +511,20 @@
       const box = document.getElementById("qp-sql-input");
       if (box) {
         box.value = kind === "insert"
-          ? "INSERT INTO tasks (title, subsystem, status, priority) VALUES ('Test Static SQLite WASM', 'Sql', 'active', 1);"
+          ? "INSERT INTO tasks (title, subsystem, status, priority) VALUES ('Test IndexedDB Persistence', 'Sql', 'active', 1);"
           : "SELECT id, title, subsystem, status, priority FROM tasks WHERE status = 'active' ORDER BY priority ASC;";
       }
       return;
     }
 
-    const runSql = ev.target.closest("[data-qp-run-sql]");
-    if (runSql) {
+    if (ev.target.closest("[data-qp-run-sql]")) {
       const sqlTxt = (document.getElementById("qp-sql-input") || {}).value || "";
       showToast("Executed SQL query");
-      if (window.__qLive) {
+      if (isLiveServer) {
         const res = await fetch((BASE_PATH || "") + "/sandbox-api/sql", {
           method: "POST",
-          headers: { "content-type": "application/x-www-form-urlencoded" },
-          body: new URLSearchParams({ sql: sqlTxt }).toString()
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ sql: sqlTxt })
         });
         const j = await res.json();
         if (j.rows) renderSqlTable(j.rows);
@@ -397,50 +535,85 @@
       return;
     }
 
-    // 5. Adapters Page: HTML->OCaml, .d.ts->OCaml, Node Worker
-    const htmlBtn = ev.target.closest("[data-qp-convert-html]");
-    if (htmlBtn) {
+    // 8. Adapters Page: Real server Import_html / Import_dts or clean client parser
+    if (ev.target.closest("[data-qp-convert-html]")) {
       const src = (document.getElementById("qp-html-src") || {}).value || "";
       const out = document.querySelector("[data-qp-html-out]");
-      if (out) {
-        const converted = src
-          .replace(/<section([^>]*)>/g, "section [")
-          .replace(/<div([^>]*)>/g, "div [")
-          .replace(/<h2[^>]*>([^<]+)<\/h2>/g, '  h2 ~style:Style.[ text_xl; bold ] [ text "$1" ];')
-          .replace(/<button[^>]*>([^<]+)<\/button>/g, '  btn ~variant:Primary "$1";')
-          .replace(/<\/(section|div)>/g, "]");
-        out.textContent = "(* Translated for Quartz.Dom *)\n" + converted;
+      if (!out) return;
+      if (isLiveServer) {
+        const r = await fetch((BASE_PATH || "") + "/sandbox-api/import-html", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ html: src })
+        });
+        const j = await r.json();
+        out.textContent = j.ocaml || "";
+      } else {
+        const doc = new DOMParser().parseFromString(src, "text/html");
+        function walk(node, indent) {
+          const pad = " ".repeat(indent);
+          if (node.nodeType === 3) {
+            const t = node.textContent.trim();
+            return t ? `${pad}text ${JSON.stringify(t)}` : "";
+          }
+          if (node.nodeType !== 1) return "";
+          const tag = node.tagName.toLowerCase();
+          const kids = Array.from(node.childNodes).map((c) => walk(c, indent + 2)).filter(Boolean);
+          const cls = node.getAttribute("class");
+          const clsArg = cls ? ` ~class_:${JSON.stringify(cls)}` : "";
+          if (!kids.length) return `${pad}${tag}${clsArg} []`;
+          return `${pad}${tag}${clsArg} [\n${kids.join(";\n")}\n${pad}]`;
+        }
+        const roots = Array.from(doc.body.children).map((c) => walk(c, 0)).filter(Boolean);
+        out.textContent = roots.length ? "open Quartz\n\n" + roots.join("\n") : "(* Paste valid HTML markup *)";
       }
+      showToast("Translated HTML to Quartz OCaml");
       return;
     }
 
-    const dtsBtn = ev.target.closest("[data-qp-convert-dts]");
-    if (dtsBtn) {
+    if (ev.target.closest("[data-qp-convert-dts]")) {
+      const pkg = ((document.getElementById("qp-dts-pkg") || {}).value || "my-npm-pkg").trim();
       const src = (document.getElementById("qp-dts-src") || {}).value || "";
       const out = document.querySelector("[data-qp-dts-out]");
-      if (out) {
-        const lines = [];
-        const re = /export\s+function\s+(\w+)\s*\(([^)]*)\)\s*:\s*([^;]+);/g;
+      if (!out) return;
+      if (isLiveServer) {
+        const r = await fetch((BASE_PATH || "") + "/sandbox-api/gen-plug", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ pkg, dts: src })
+        });
+        const j = await r.json();
+        out.textContent = j.ocaml || "";
+      } else {
+        const lines = [`(* Generated Quartz Plug for npm package "${pkg}" *)`, "open Quartz", ""];
+        const re = /export\s+(?:async\s+)?function\s+(\w+)\s*\(([^)]*)\)\s*:\s*([^;]+);/g;
         let m;
+        let count = 0;
         while ((m = re.exec(src)) !== null) {
-          lines.push(`let ${m[1]} (module T : Io.PLUG_TRANSPORT) args =\n  Npm_plug.call_typed (module T) ~pkg:"acme-pkg" ~fn:"${m[1]}" ~encode:Json.obj ~decode:Json.Decode.string args\n`);
+          count += 1;
+          const fnName = m[1];
+          const retType = m[3].trim();
+          const dec = retType.includes("boolean") ? "Json.Decode.bool"
+            : retType.includes("number") ? "Json.Decode.float"
+            : "Json.Decode.string";
+          lines.push(`let ${fnName} (module T : Io.PLUG_TRANSPORT) args =\n  Npm_plug.call_typed (module T) ~pkg:${JSON.stringify(pkg)} ~fn:${JSON.stringify(fnName)} ~encode:Json.obj ~decode:${dec} args\n`);
         }
-        out.textContent = lines.length ? lines.join("\n") : "(* Paste `export function name(...): type;` declarations *)";
+        out.textContent = count ? lines.join("\n") : "(* Paste `export function name(...): type;` declarations *)";
       }
+      showToast(`Generated OCaml plug for ${pkg}`);
       return;
     }
 
-    const nodeBtn = ev.target.closest("[data-qp-run-node]");
-    if (nodeBtn) {
-      const inp = (document.getElementById("qp-node-input") || {}).value || "quartz";
+    if (ev.target.closest("[data-qp-run-node]")) {
+      const inp = (document.getElementById("qp-node-input") || {}).value || "quartz-v4.3.0";
       const out = document.querySelector("[data-qp-node-out]");
       if (!out) return;
       showToast("Executed Worker SHA-256 call");
-      if (window.__qLive) {
+      if (isLiveServer) {
         const r = await fetch((BASE_PATH || "") + "/sandbox-api/node-plug", {
           method: "POST",
-          headers: { "content-type": "application/x-www-form-urlencoded" },
-          body: new URLSearchParams({ input: inp }).toString()
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ input: inp })
         });
         out.textContent = await r.text();
       } else {

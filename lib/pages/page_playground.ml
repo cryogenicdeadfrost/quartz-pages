@@ -1,42 +1,59 @@
-(* lib/pages/page_playground.ml — 6 Starter Templates (`quartz create`) + Snippet Explorer *)
+(* lib/pages/page_playground.ml — 6 Starter Templates + Lightweight Multi-Renderer Code Studio (<= 64 kB) *)
 
 open Quartz
 open Pages_core
 open Pages_ui.Site_ui
 
 let render _params =
+  let first_snip = List.hd Snippet_catalog.catalog in
+  let accents = [| "cyan"; "emerald"; "violet"; "amber"; "rose"; "cyan" |] in
   let template_cards =
-    List.map
-      (fun (t : Scaffolder.template_info) ->
-        spotlight_card
+    List.mapi
+      (fun i (t : Scaffolder.template_info) ->
+        let acc = accents.(i mod Array.length accents) in
+        accent_card ~tilt:true
+          ~accent:acc
+          ~tag:t.id
           ~title:t.title
           ~subtitle:t.description
-          ~right:(badge ~variant:Success t.id)
           [
-            div ~style:Style.[ flex_col; gap 10 ] [
-              span ~style:Style.[ text_xs; font_mono; color Palette.sky_400 ] [ text ("Stack: " ^ t.stack) ];
-              code_block ~lang:"bash" (Printf.sprintf "dune exec quartz -- create %s ./my-%s" t.id t.id);
-            ];
+            span ~style:Style.[ text_xs; font_mono; color Palette.sky_400 ] [ text ("Stack: " ^ t.stack) ];
+            code_block ~lang:"bash" (Printf.sprintf "dune exec quartz -- create %s ./my-%s" t.id t.id);
           ])
       Scaffolder.available_templates
   in
-  let snippet_cards = List.map snippet_card Snippet_catalog.catalog in
   shell ~active_id:"playground"
-    (div ~style:Style.[ flex_col; gap 28 ] [
-      div ~style:Style.[ flex_col; gap 8 ] [
-        badge ~variant:Primary "TEMPLATES & CODE EXPLORER";
-        h1 ~style:Style.[ text_3xl; bold; m 0 ] [ text "Project Builders & Multi-Renderer Snippets" ];
-        p ~style:Style.[ color Palette.slate_300; m 0 ] [
-          text "Pick any of the 6 starter templates below or inspect every Quartz snippet rendered to Terminal TUI, HTML DOM, Markdown, and Scene JSON."
+    (div ~style:Style.[ flex_col; gap 40 ] [
+      page_intro
+        ~variant:Primary
+        ~tag:"PROJECT BUILDERS & CODE STUDIO"
+        ~title:"Scaffold in Seconds. Inspect Every Renderer."
+        ~subtitle:"Choose any of the 6 built-in starter templates or browse the multi-renderer snippet catalog loaded cleanly from api/catalog.json to stay well under the 64 kB page budget."
+        ();
+
+      div
+        ~attrs:[ Dom.attr "data-qp-grid-3" "1" ]
+        ~style:Style.[ grid_cols 3; gap 18 ]
+        template_cards;
+
+      accent_card
+        ~accent:"violet"
+        ~tag:"INTERACTIVE CATALOG"
+        ~title:"Multi-Renderer Snippet Explorer"
+        ~subtitle:"Select any OCaml pattern below to view its live compiled Terminal TUI, HTML DOM, Markdown, and Scene JSON outputs."
+        [
+          div ~style:Style.[ flex_row; flex_wrap; gap 8 ]
+            (List.mapi
+               (fun i (s : Snippet_catalog.snippet) ->
+                 let bg_c = if i = 0 then Palette.sky_400 else Palette.slate_800 in
+                 let fg_c = if i = 0 then Palette.slate_950 else Palette.slate_200 in
+                 Dom.button
+                   ~attrs:[ Dom.attr "type" "button"; Dom.attr "data-qp-catalog-select" s.id ]
+                   ~style:Style.[ px 12; py 7; rounded_lg; bg bg_c; color fg_c; border ~width:0 (); text_xs; bold; cursor_pointer ]
+                   [ text s.title ])
+               Snippet_catalog.catalog);
+          div ~attrs:[ Dom.attr "data-qp-catalog-viewer" "1" ] [
+            snippet_card first_snip;
+          ];
         ];
-      ];
-
-      div ~style:Style.[ grid_cols 2; gap 16 ] template_cards;
-
-      div ~style:Style.[ flex_col; gap 8 ] [
-        badge ~variant:Success "MULTI-RENDERER SNIPPETS";
-        h2 ~style:Style.[ text_2xl; bold; m 0 ] [ text "Runnable OCaml Patterns" ];
-      ];
-
-      div ~style:Style.[ flex_col; gap 16 ] snippet_cards;
     ])

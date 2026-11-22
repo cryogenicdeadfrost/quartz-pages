@@ -1,4 +1,4 @@
-(* lib/pages/page_home.ml — Modern Gradient Hero, Color Pillar Showcase & Live Multi-Renderer Workbench *)
+(* lib/pages/page_home.ml — Sleek 2026 Hero, Bento Pillars & Multi-Renderer Workbench *)
 
 open Quartz
 open Pages_core
@@ -8,7 +8,7 @@ let render _params =
   let hero_snip = List.hd Snippet_catalog.catalog in
   let gid = "hero-workbench" in
   let quick_cli =
-{|opam pin add quartz git+https://github.com/cryogenicdeadfrost/quartz.git#v4.2.3 -y
+{|opam pin add quartz git+https://github.com/cryogenicdeadfrost/quartz.git#v4.3.0 -y
 opam exec -- dune exec quartz -- templates
 opam exec -- dune exec quartz -- create fullstack-saas ./my-app|}
   in
@@ -17,144 +17,135 @@ opam exec -- dune exec quartz -- create fullstack-saas ./my-app|}
       ~attrs:[ Dom.attr "data-qp-hero-live" "1" ]
       ~style:
         Style.[
-          p 20;
-          rounded_lg;
+          p 22;
+          rounded_xl;
           bg Palette.slate_950;
-          border ~width:1 ~color:Palette.sky_600 ();
+          border ~width:1 ~color:Palette.slate_800 ();
           flex_col;
-          gap 14;
+          gap 16;
         ]
       [
-        div ~style:Style.[ flex_row; justify_between; items_center; gap 10 ] [
+        div ~style:Style.[ flex_row; flex_wrap; justify_between; items_center; gap 10 ] [
           div ~style:Style.[ flex_col; gap 4 ] [
-            span ~style:Style.[ font_bold; color Palette.slate_100 ] [ text "Cluster Edge Control Plane" ];
+            span ~style:Style.[ text_base; bold; color Palette.slate_50 ] [ text "Cluster Edge Control Plane" ];
             span ~attrs:[ Dom.attr "data-qp-hero-sub" "1" ]
               ~style:Style.[ text_xs; font_mono; color Palette.sky_400 ]
               [ text "Active replicas: 3 | Capacity: 18,900 req/s | 42 requests handled" ];
           ];
-          badge ~variant:Success "LIVE PREVIEW";
+          badge ~variant:Success "INTERACTIVE";
         ];
         div ~style:Style.[ flex_row; flex_wrap; gap 10; items_center ] [
           Dom.button
-            ~attrs:[ Dom.attr "type" "button"; Dom.attr "data-qp-hero-action" "add-replica" ]
-            ~style:Style.[ px 14; py 8; rounded_md; bg Palette.sky_500; color Palette.slate_950; border ~width:0 (); bold; cursor_pointer ]
+            ~attrs:[ Dom.attr "type" "button"; Dom.attr "data-qp-hero-action" "add-replica"; Dom.attr "data-q-magnetic" "1" ]
+            ~style:Style.[ px 16; py 9; rounded_lg; bg Palette.sky_400; color Palette.slate_950; border ~width:0 (); bold; text_xs; cursor_pointer ]
             [ text "+ Add Replica" ];
           Dom.button
             ~attrs:[ Dom.attr "type" "button"; Dom.attr "data-qp-hero-action" "inc-req" ]
-            ~style:Style.[ px 14; py 8; rounded_md; bg Palette.emerald_500; color Palette.slate_950; border ~width:0 (); bold; cursor_pointer ]
-            [ text "Simulate +10 reqs" ];
+            ~style:Style.[ px 16; py 9; rounded_lg; bg Palette.emerald_500; color Palette.slate_950; border ~width:0 (); bold; text_xs; cursor_pointer ]
+            [ text "Simulate +10 Reqs" ];
           Dom.button
             ~attrs:[ Dom.attr "type" "button"; Dom.attr "data-qp-hero-action" "reset" ]
-            ~style:Style.[ px 14; py 8; rounded_md; bg Palette.slate_800; color Palette.amber_400; border ~width:1 ~color:Palette.amber_500 (); bold; cursor_pointer ]
-            [ text "Reset State" ];
+            ~style:Style.[ px 14; py 9; rounded_lg; bg Palette.slate_800; color Palette.amber_400; border ~width:1 ~color:Palette.slate_700 (); bold; text_xs; cursor_pointer ]
+            [ text "Reset" ];
         ];
       ]
   in
   shell ~active_id:"home"
-    (div ~style:Style.[ flex_col; gap 28 ] [
+    (div ~style:Style.[ flex_col; gap 44 ] [
       section
-        ~attrs:[ Dom.attr "data-qp-accent-card" "cyan" ]
+        ~attrs:[ Dom.attr "data-qp-hero" "1"; Dom.attr "data-q-spotlight" "1" ]
         ~style:
           Style.[
-            p 32;
-            rounded_xl;
+            p 36;
+            rounded_2xl;
             bg Palette.slate_900;
-            border ~width:1 ~color:Palette.sky_600 ();
             flex_col;
-            gap 18;
+            gap 20;
           ]
         [
           div ~style:Style.[ flex_row; flex_wrap; gap 8; items_center ] [
             badge ~variant:Primary ("QUARTZ " ^ Site_config.quartz_version);
-            contrast_badge ~bg_color:Palette.emerald_600 "ZERO UNIX DEPS CORE";
-            badge ~variant:Warning "WCAG AA + APCA VERIFIED";
-            contrast_badge ~bg_color:Palette.indigo_600 "STATIC SW + NATIVE SQLITE";
+            badge ~variant:Success "ES2025/2026 PRIMITIVES";
+            badge ~variant:Warning "WCAG AA + APCA AUDITED";
           ];
-          h1 ~attrs:[ Dom.attr "class" "qp-gradient-heading" ]
-            ~style:Style.[ text_4xl; bold; color Palette.slate_50; m 0 ]
+          h1 ~style:Style.[ text_4xl; bold; color Palette.slate_50; m 0; max_w 860 ]
             [ text "Full-Stack Web Apps in Pure OCaml. Shipped Everywhere." ];
-          p ~style:Style.[ text_lg; color Palette.slate_200; m 0 ] [
+          p ~style:Style.[ text_lg; color Palette.slate_300; m 0; max_w 760 ] [
             text
-              "Write reactive Signals, GADT routes, parameterized SQL, HTTP/1.1 middleware, WAI-ARIA primitives, pure-SVG charts, and WebGPU/WebGL2 3D scenes once in OCaml. Run natively over sockets, at the Edge, or statically on GitHub Pages."
+              "Signals, Promises, AbortController, Express-style Api_router, parameterized SQL, WAI-ARIA primitives, pure-SVG charts, and WebGPU 3D—compiled cleanly for native servers, edge workers, and static GitHub Pages."
           ];
-          div ~style:Style.[ flex_row; flex_wrap; gap 12; pt 6 ] [
-            Dom.a
-              ~href:(Site_config.href "/docs")
-              ~style:Style.[ px 18; py 10; rounded_lg; bg Palette.sky_500; color Palette.slate_950; bold; text_sm; no_underline ]
-              [ text "Read Architecture Docs ->" ];
-            Dom.a
-              ~href:(Site_config.href "/backend")
-              ~style:Style.[ px 18; py 10; rounded_lg; bg Palette.emerald_500; color Palette.slate_950; bold; text_sm; no_underline ]
-              [ text "Launch Live Backend & SQL" ];
-            Dom.a
-              ~href:(Site_config.href "/components")
-              ~style:Style.[ px 18; py 10; rounded_lg; bg Palette.indigo_600; color Palette.white; bold; text_sm; no_underline ]
-              [ text "Color UI & WAI-ARIA Studio" ];
-            Dom.a
-              ~href:(Site_config.href "/charts-3d")
-              ~style:Style.[ px 18; py 10; rounded_lg; bg Palette.slate_800; color Palette.amber_400; border ~width:1 ~color:Palette.amber_500 (); bold; text_sm; no_underline ]
-              [ text "SVG Charts & 3D Lab" ];
+          div ~style:Style.[ flex_row; flex_wrap; gap 12; pt 8 ] [
+            magnetic_link ~href:(Site_config.href "/backend") ~bg_c:Palette.sky_400 ~fg_c:Palette.slate_950 "Launch Live API & SQL ->";
+            magnetic_link ~href:(Site_config.href "/components") ~bg_c:Palette.emerald_500 ~fg_c:Palette.slate_950 "UI & Motion Studio";
+            magnetic_link ~href:(Site_config.href "/docs") ~bg_c:Palette.slate_800 ~fg_c:Palette.slate_100 ~border_c:Palette.slate_700 "Read the Docs";
           ];
         ];
 
       div
-        ~attrs:[ Dom.attr "data-qp-grid-2" "1" ]
-        ~style:Style.[ grid_cols 2; gap 16 ]
+        ~attrs:[ Dom.attr "data-qp-bento" "1" ]
+        ~style:Style.[ grid_cols 2; gap 20 ]
         [
-          accent_card
+          accent_card ~tilt:true
             ~accent:"cyan"
-            ~tag:"UI + A11Y"
-            ~title:"Scoped Atomic CSS, OKLCH & Headless ARIA"
-            ~subtitle:"Type-safe styling with automatic contrast checks across light, dark, and perceptual APCA thresholds."
+            ~tag:"REACT + SOLID"
+            ~title:"Fine-Grained Signals, Promises & Context"
+            ~subtitle:"Zero-VDOM Signals paired with ES2025 Promises, AbortController, Context, Error Boundaries, Portals, and lazy IntersectionObserver hydration."
             [
-              Dom.a ~href:(Site_config.href "/components")
+              Dom.a ~href:(Site_config.href "/docs")
                 ~style:Style.[ text_sm; bold; color Palette.sky_400; no_underline ]
-                [ text "Open Color Swatches & Components ->" ];
+                [ text "Explore Reactivity & Architecture ->" ];
             ];
-          accent_card
+          accent_card ~tilt:true
             ~accent:"emerald"
-            ~tag:"DATA + API"
-            ~title:"Middleware Pipeline, REST & Parameterized SQL"
-            ~subtitle:"Zero-injection SQL queries compiled identically for SQLite WAL, PostgreSQL, Turso Hrana, and Browser WASM."
+            ~tag:"EXPRESS + SQL"
+            ~title:"Full REST Api_router & Parameterized SQL"
+            ~subtitle:"Mount GET/POST/PUT/DELETE sub-routers with :param extraction, error middleware, and SQLite/Postgres/IndexedDB persistence."
             [
               Dom.a ~href:(Site_config.href "/backend")
                 ~style:Style.[ text_sm; bold; color Palette.emerald_400; no_underline ]
-                [ text "Open Live Middleware & SQL Runner ->" ];
+                [ text "Open Live Middleware & SQL Sandbox ->" ];
             ];
-          accent_card
-            ~accent:"violet"
-            ~tag:"PLUGS"
-            ~title:"Zero-Porting JS & Node.js Adapters"
-            ~subtitle:"Use esm.sh React/Vanilla components or synchronous Node NDJSON workers without writing bindings from scratch."
+          accent_card ~tilt:true
+            ~accent:"rose"
+            ~tag:"UI + MOTION"
+            ~title:"Depth Shadows, Springs & Live WCAG Contrast"
+            ~subtitle:"Magnetic buttons, cursor spotlight surfaces, RK4 spring physics, draggable cards, and compile-time + live WCAG/APCA verification."
             [
-              Dom.a ~href:(Site_config.href "/adapters")
-                ~style:Style.[ text_sm; bold; color Palette.indigo_400; no_underline ]
-                [ text "Try HTML->OCaml & Node Worker ->" ];
+              Dom.a ~href:(Site_config.href "/components")
+                ~style:Style.[ text_sm; bold; color Palette.rose_400; no_underline ]
+                [ text "Try Motion, Portals & Contrast Swatches ->" ];
             ];
-          accent_card
+          accent_card ~tilt:true
             ~accent:"amber"
-            ~tag:"CHARTS + 3D"
-            ~title:"Pure-SVG Visualizations, RK4 Springs & WebGPU"
-            ~subtitle:"8 crisp zero-dependency SVG chart types paired with spring-physics motion and WGSL/WebGL2 meshes."
+            ~tag:"CHARTS + 3D + PLUGS"
+            ~title:"8 SVG Charts, WebGPU 3D & Universal NPM Plugs"
+            ~subtitle:"Server-rendered SVG charts, 60fps WGSL/WebGL2 meshes, and zero-porting esm.sh + Node NDJSON worker adapters."
             [
-              Dom.a ~href:(Site_config.href "/charts-3d")
-                ~style:Style.[ text_sm; bold; color Palette.amber_400; no_underline ]
-                [ text "Inspect Charts & 3D Scenes ->" ];
+              div ~style:Style.[ flex_row; flex_wrap; gap 14 ] [
+                Dom.a ~href:(Site_config.href "/charts-3d")
+                  ~style:Style.[ text_sm; bold; color Palette.amber_400; no_underline ]
+                  [ text "Charts & 3D Lab ->" ];
+                Dom.a ~href:(Site_config.href "/adapters")
+                  ~style:Style.[ text_sm; bold; color Palette.indigo_400; no_underline ]
+                  [ text "JS/Node Adapters ->" ];
+              ];
             ];
         ];
 
-      spotlight_card
-        ~title:"One OCaml View, Five Target Renderers"
-        ~subtitle:"Switch tabs to inspect live browser UI, OCaml source, ANSI Terminal TUI, HTML, Markdown, and Scene JSON compiled by Quartz"
+      accent_card
+        ~accent:"violet"
+        ~tag:"MULTI-RENDERER"
+        ~title:"One OCaml View, Five Target Outputs"
+        ~subtitle:"Switch tabs to inspect live interactive preview, OCaml source, ANSI Terminal TUI, HTML DOM, Markdown, and Scene JSON compiled directly by Quartz."
         [
-          Dom.div ~attrs:[ Dom.attr "data-qp-tabs-root" gid ] ~style:Style.[ flex_col; gap 12 ] [
+          Dom.div ~attrs:[ Dom.attr "data-qp-tabs-root" gid ] ~style:Style.[ flex_col; gap 14 ] [
             div ~style:Style.[ flex_row; flex_wrap; gap 8 ] [
               tab_button ~group:gid ~tab_id:"preview" ~active:true "Interactive Preview";
               tab_button ~group:gid ~tab_id:"ocaml" ~active:false "OCaml Source";
-              tab_button ~group:gid ~tab_id:"tui" ~active:false "Flexbox TUI Output";
-              tab_button ~group:gid ~tab_id:"html" ~active:false "Compiled HTML";
-              tab_button ~group:gid ~tab_id:"md" ~active:false "Markdown Output";
-              tab_button ~group:gid ~tab_id:"scene" ~active:false "Scene JSON AST";
+              tab_button ~group:gid ~tab_id:"tui" ~active:false "Terminal TUI";
+              tab_button ~group:gid ~tab_id:"html" ~active:false "HTML DOM";
+              tab_button ~group:gid ~tab_id:"md" ~active:false "Markdown";
+              tab_button ~group:gid ~tab_id:"scene" ~active:false "Scene JSON";
             ];
             Dom.div ~attrs:[ Dom.attr "data-qp-tab-pane" "preview"; Dom.attr "data-qp-tab-group" gid ] [ rendered_preview ];
             code_panel ~group:gid ~tab_id:"ocaml" ~visible:false ~lang:"ocaml" hero_snip.ocaml_code;
@@ -166,16 +157,18 @@ opam exec -- dune exec quartz -- create fullstack-saas ./my-app|}
         ];
 
       div
-        ~attrs:[ Dom.attr "data-qp-grid-3" "1" ]
-        ~style:Style.[ grid_cols 3; gap 16 ]
+        ~attrs:[ Dom.attr "data-qp-grid-3" "1"; Dom.attr "data-qp-reveal" "1" ]
+        ~style:Style.[ grid_cols 3; gap 18 ]
         [
           stat_card ~label:"Core Dependencies" ~value:"0 External" ~delta:"Pure OCaml stdlib core" ~positive:true ();
-          stat_card ~label:"WCAG + APCA Engine" ~value:"Auto-Verified" ~delta:"Build fails on broken links or low contrast" ~positive:true ();
-          stat_card ~label:"Supported Backends" ~value:"SQLite / PG / Redis" ~delta:"node:sqlite, pg, Hrana HTTP & WAL" ~positive:true ();
+          stat_card ~label:"Page Weight Budget" ~value:"<= 64 kB" ~delta:"Minified & hashed by Quartz Vite" ~positive:true ();
+          stat_card ~label:"Press Ctrl+K" ~value:"Portal Command" ~delta:"Powered by Dom.portal + Theme Switcher" ~positive:true ();
         ];
 
-      spotlight_card
-        ~title:"Install & Scaffold a New Project in 30 Seconds"
-        ~subtitle:"Install Quartz v4.2.3 directly from GitHub and generate one of 6 starter apps"
+      accent_card
+        ~accent:"emerald"
+        ~tag:"QUICKSTART"
+        ~title:"Install & Scaffold in 30 Seconds"
+        ~subtitle:"Pin Quartz v4.3.0 from GitHub and generate one of 6 ready-to-run starter templates."
         [ code_block ~lang:"bash" quick_cli ];
     ])
