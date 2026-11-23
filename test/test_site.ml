@@ -175,11 +175,25 @@ let test_static_build () =
   Printf.printf "  [PASS] Vite.run_vite_build exported all %d static artifacts with distinct per-route HTML\n%!"
     (List.length required)
 
+let test_docs_catalog () =
+  let chs = Docs_catalog.chapters in
+  assert_true "docs catalog >= 10 chapters" (List.length chs >= 10);
+  List.iter
+    (fun (ch : Docs_catalog.doc_chapter) ->
+      assert_true ("doc chapter has sections: " ^ ch.id) (ch.sections <> []);
+      assert_true ("doc chapter has lead: " ^ ch.id) (String.length ch.lead > 20))
+    chs;
+  let json_str = Json.to_string (Docs_catalog.catalog_json ()) in
+  assert_true "docs catalog json non-empty" (String.length json_str > 4000);
+  Printf.printf "  [PASS] Docs_catalog (%d deep chapters across %d categories)\n%!"
+    (List.length chs) (List.length (Docs_catalog.categories ()))
+
 let () =
   Printf.printf "Running quartz-pages integration tests...\n%!";
   test_routes_and_a11y ~base_path:"";
   test_routes_and_a11y ~base_path:"/quartz-pages";
   test_db_and_sql ();
   test_snippet_catalog ();
+  test_docs_catalog ();
   test_static_build ();
   Printf.printf "All quartz-pages tests passed.\n%!"

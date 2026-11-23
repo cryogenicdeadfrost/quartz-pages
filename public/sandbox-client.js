@@ -19,6 +19,7 @@
   let lastTokenTick = Date.now();
   let isLiveServer = Boolean(window.__qLive);
   let catalogCache = null;
+  let docsCache = null;
 
   const SEED_ROWS = [
     { id: 1, title: "Verify WCAG AA + APCA luminance matrix", subsystem: "Contrast", status: "done", priority: 1 },
@@ -76,13 +77,9 @@
     updateModePill("Mode: Static Browser Sandbox");
   }
 
-  // 1. Cursor orb + subtle 3D tilt cards (restrained, respects reduced-motion)
+  // 1. Subtle 3D tilt cards (restrained, respects reduced-motion)
   if (!reducedMotion) {
-    const orb = document.querySelector("[data-qp-cursor-orb]");
     document.addEventListener("mousemove", (ev) => {
-      if (orb) {
-        orb.style.transform = `translate3d(${ev.clientX - 180}px, ${ev.clientY - 180}px, 0)`;
-      }
       const card = ev.target.closest('[data-qp-tilt="1"]');
       document.querySelectorAll('[data-qp-tilt="1"]').forEach((c) => {
         if (c !== card) c.style.transform = "";
@@ -91,9 +88,83 @@
         const r = card.getBoundingClientRect();
         const px = (ev.clientX - r.left) / r.width - 0.5;
         const py = (ev.clientY - r.top) / r.height - 0.5;
-        card.style.transform = `perspective(900px) rotateX(${(-py * 4.5).toFixed(2)}deg) rotateY(${(px * 4.5).toFixed(2)}deg) translateY(-2px)`;
+        card.style.transform = `perspective(960px) rotateX(${(-py * 3.5).toFixed(2)}deg) rotateY(${(px * 3.5).toFixed(2)}deg) translateY(-2px)`;
       }
     });
+  }
+
+  // 1b. Interactive 3-Column Documentation Reader (hydrates api/docs.json or /sandbox-api/docs)
+  async function loadDocsCatalog() {
+    if (docsCache) return docsCache;
+    const url = isLiveServer ? (BASE_PATH || "") + "/sandbox-api/docs" : (BASE_PATH || "") + "/api/docs.json";
+    try {
+      const r = await fetch(url);
+      if (r.ok) {
+        docsCache = await r.json();
+        return docsCache;
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  function renderDocChapter(chapters, chId, pushHash) {
+    const bodyEl = document.querySelector("[data-qp-doc-body]");
+    const tocEl = document.querySelector("[data-qp-doc-toc]");
+    if (!bodyEl || !Array.isArray(chapters)) return;
+    const idx = chapters.findIndex((c) => c.id === chId);
+    if (idx < 0) return;
+    const ch = chapters[idx];
+    const prev = idx > 0 ? chapters[idx - 1] : null;
+    const next = idx + 1 < chapters.length ? chapters[idx + 1] : null;
+
+    document.querySelectorAll("[data-qp-doc-nav]").forEach((btn) => {
+      if (btn.getAttribute("data-qp-doc-nav") === ch.id) btn.setAttribute("aria-current", "page");
+      else btn.removeAttribute("aria-current");
+    });
+
+    const secHtml = ch.sections.map((s) => {
+      const paras = (s.paragraphs || []).map((p) => `<p>${escapeHtml(p)}</p>`).join("");
+      const codeHtml = s.code
+        ? `<div style="display:flex;flex-direction:column;gap:8px;margin:14px 0"><div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:12px;font-family:var(--qp-font-mono);color:#94a3b8">${escapeHtml(s.codeTitle || s.codeLang)}</span><button type="button" data-qp-copy="${escapeHtml(s.code)}" style="padding:4px 10px;border-radius:6px;background:#151b33;color:#2dd4bf;border:1px solid #242c4c;font-size:11px;font-weight:700;cursor:pointer">Copy</button></div><pre style="padding:14px;margin:0;border-radius:10px;background:#090b14;border:1px solid #242c4c;color:#e2e8f0;font-size:12.5px;overflow-x:auto"><code>${escapeHtml(s.code)}</code></pre></div>`
+        : "";
+      const apiHtml = (s.apiRows && s.apiRows.length)
+        ? `<table class="qp-api-table"><thead><tr><th>API / Module</th><th>Signature / Kind</th><th>Description</th></tr></thead><tbody>${s.apiRows.map((r) => `<tr><td class="qp-api-sym">${escapeHtml(r.symbol)}</td><td class="qp-api-sig">${escapeHtml(r.signature)}</td><td>${escapeHtml(r.desc)}</td></tr>`).join("")}</tbody></table>`
+        : "";
+      const coColor = s.callout ? (s.callout.kind === "tip" ? "#2dd4bf" : s.callout.kind === "important" ? "#a78bfa" : "#60a5fa") : "#60a5fa";
+      const coHtml = s.callout
+        ? `<div class="qp-callout qp-callout-${escapeHtml(s.callout.kind)}"><div style="font-size:11px;font-weight:700;color:${coColor};margin-bottom:4px">${escapeHtml(s.callout.kind.toUpperCase() + " · " + s.callout.title)}</div><p style="margin:0;font-size:13.5px;color:#e2e8f0">${escapeHtml(s.callout.body)}</p></div>`
+        : "";
+      return `<section id="${escapeHtml(s.anchor)}" style="display:flex;flex-direction:column;gap:8px;margin-top:28px"><h2 style="font-size:22px;font-weight:700;color:#f8fafc;margin:0 0 8px 0;padding-bottom:8px;border-bottom:1px solid #242c4c">${escapeHtml(s.heading)}</h2>${paras}${codeHtml}${apiHtml}${coHtml}</section>`;
+    }).join("");
+
+    const navFoot = `<div style="display:flex;justify-content:space-between;gap:12px;margin-top:36px;padding-top:20px;border-top:1px solid #242c4c">${prev ? `<button type="button" data-qp-doc-nav="${escapeHtml(prev.id)}" style="padding:10px 14px;border-radius:8px;background:#101426;color:#cbd5e1;border:1px solid #242c4c;font-size:13px;font-weight:600;cursor:pointer"><- ${escapeHtml(prev.title)}</button>` : "<span></span>"}${next ? `<button type="button" data-qp-doc-nav="${escapeHtml(next.id)}" style="padding:10px 14px;border-radius:8px;background:#101426;color:#2dd4bf;border:1px solid #242c4c;font-size:13px;font-weight:600;cursor:pointer">Next: ${escapeHtml(next.title)} -></button>` : ""}</div>`;
+
+    withTransition(() => {
+      bodyEl.innerHTML = `<div style="display:flex;align-items:center;gap:10px;margin-bottom:10px"><span style="display:inline-block;padding:2px 10px;border-radius:9999px;font-size:12px;font-weight:600;color:#2dd4bf;background:rgba(45,212,191,0.12);border:1px solid #14b8a6">${escapeHtml(ch.badge)}</span><span style="font-size:12px;font-family:var(--qp-font-mono);color:#94a3b8">${escapeHtml(ch.category)}</span></div><h1 style="font-size:clamp(1.9rem,3vw,2.6rem);font-weight:700;color:#f8fafc;margin:0 0 12px 0">${escapeHtml(ch.title)}</h1><p style="font-size:16px;color:#cbd5e1;margin:0">${escapeHtml(ch.lead)}</p>${secHtml}${navFoot}`;
+      if (tocEl) {
+        tocEl.innerHTML = ch.sections.map((s) => `<a href="#${escapeHtml(s.anchor)}" style="font-size:12px;color:#cbd5e1;text-decoration:none">${escapeHtml(s.heading)}</a>`).join("");
+      }
+    });
+
+    if (pushHash) {
+      try {
+        const nextUrl = new URL(window.location.href);
+        nextUrl.searchParams.set("ch", ch.id);
+        nextUrl.hash = "";
+        history.replaceState(null, "", nextUrl.pathname + nextUrl.search);
+      } catch (_) {}
+      window.scrollTo({ top: 0, behavior: reducedMotion ? "auto" : "smooth" });
+    }
+  }
+
+  // Deep-link support for /docs?ch=<chapter-id> or /docs#<chapter-id>
+  if (document.querySelector("[data-qp-doc-body]")) {
+    const qpCh = new URLSearchParams(window.location.search).get("ch") || "";
+    const hashId = (window.location.hash || "").replace(/^#/, "");
+    const targetCh = qpCh || hashId;
+    if (targetCh && targetCh !== "introduction" && targetCh !== "contrast-lab") {
+      loadDocsCatalog().then((chs) => { if (chs) renderDocChapter(chs, targetCh, false); });
+    }
   }
 
   // 2. Staggered IntersectionObserver scroll reveal
@@ -154,7 +225,7 @@
       document.querySelectorAll(`[data-qp-tab-btn][data-qp-tab-group="${grp}"]`).forEach((b) => {
         const active = b.getAttribute("data-qp-tab-btn") === tgt;
         b.setAttribute("aria-pressed", active ? "true" : "false");
-        b.style.backgroundColor = active ? "#38bdf8" : "#1e293b";
+        b.style.backgroundColor = active ? "#14b8a6" : "#151b33";
         b.style.color = active ? "#020617" : "#e2e8f0";
       });
       document.querySelectorAll(`[data-qp-tab-pane][data-qp-tab-group="${grp}"]`).forEach((p) => {
@@ -199,6 +270,14 @@
     if (ev.target.closest("[data-qp-cmdk-open]")) { openCmdK(); return; }
     if (ev.target.closest("[data-qp-cmdk-close]") || ev.target.hasAttribute("data-qp-cmdk-backdrop")) {
       closeCmdK();
+      return;
+    }
+
+    const docNavBtn = ev.target.closest("[data-qp-doc-nav]");
+    if (docNavBtn) {
+      const chId = docNavBtn.getAttribute("data-qp-doc-nav");
+      const chs = await loadDocsCatalog();
+      if (chs) renderDocChapter(chs, chId, true);
       return;
     }
 

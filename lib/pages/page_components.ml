@@ -85,34 +85,34 @@ let render _params =
         ();
 
       accent_card
-        ~accent:"rose"
+        ~accent:"violet"
         ~tag:"COMPUTED LIVE BY QUARTZ.CONTRAST"
-        ~title:"Interactive Palette Swatches & Toast Notifications"
-        ~subtitle:"Click any swatch to copy its OCaml Style.Palette token and fire an aria-live notification."
+        ~title:"Locked Palette Swatches (Violet · Blue · Indigo · Sea-Green)"
+        ~subtitle:"Click any swatch to copy its color token and fire an aria-live toast. Contrast ratios and APCA Lc are computed in OCaml."
         [
           div
             ~attrs:[ Dom.attr "data-qp-grid-3" "1" ]
             ~style:Style.[ grid_cols 3; gap 14 ]
             [
-              computed_swatch_tile ~name:"Electric Sky" ~token:"Palette.sky_400" ~bg_c:Palette.sky_400;
-              computed_swatch_tile ~name:"Mint Emerald" ~token:"Palette.emerald_400" ~bg_c:Palette.emerald_400;
-              computed_swatch_tile ~name:"Vivid Indigo" ~token:"Palette.indigo_600" ~bg_c:Palette.indigo_600;
-              computed_swatch_tile ~name:"Solar Amber" ~token:"Palette.amber_400" ~bg_c:Palette.amber_400;
-              computed_swatch_tile ~name:"Bright Coral" ~token:"Palette.rose_600" ~bg_c:Palette.rose_600;
-              computed_swatch_tile ~name:"Obsidian Card" ~token:"Palette.slate_800" ~bg_c:Palette.slate_800;
+              computed_swatch_tile ~name:"Sea-Green Primary" ~token:"`Hex \"#2dd4bf\"" ~bg_c:sea_green;
+              computed_swatch_tile ~name:"Deep Sea-Green" ~token:"`Hex \"#14b8a6\"" ~bg_c:sea_green_solid;
+              computed_swatch_tile ~name:"Cobalt Blue" ~token:"`Hex \"#60a5fa\"" ~bg_c:cobalt_blue;
+              computed_swatch_tile ~name:"Indigo 600" ~token:"Palette.indigo_600" ~bg_c:Palette.indigo_600;
+              computed_swatch_tile ~name:"Violet 600" ~token:"`Hex \"#7c3aed\"" ~bg_c:(`Hex "#7c3aed");
+              computed_swatch_tile ~name:"Abyssal Card" ~token:"`Hex \"#101426\"" ~bg_c:surface_card;
             ];
           div ~style:Style.[ flex_row; flex_wrap; gap 10; pt 6 ] [
             Dom.button
-              ~attrs:[ Dom.attr "type" "button"; Dom.attr "data-q-magnetic" "1"; Dom.attr "data-qp-trigger-toast" "All 629+ contrast pairs passed WCAG AA + APCA" ]
-              ~style:Style.[ px 16; py 9; rounded_lg; bg Palette.emerald_500; color Palette.slate_950; border ~width:0 (); bold; text_xs; cursor_pointer ]
-              [ text "Fire Success Toast" ];
+              ~attrs:[ Dom.attr "type" "button"; Dom.attr "data-q-magnetic" "1"; Dom.attr "data-qp-trigger-toast" "All contrast pairs passed WCAG AA + APCA" ]
+              ~style:Style.[ px 16; py 9; rounded_lg; bg sea_green_solid; color Palette.slate_950; border ~width:0 (); bold; text_xs; cursor_pointer ]
+              [ text "Fire Sea-Green Toast" ];
             Dom.button
-              ~attrs:[ Dom.attr "type" "button"; Dom.attr "data-q-magnetic" "1"; Dom.attr "data-qp-trigger-toast" "Press Ctrl+K anywhere to open the Portal Command Palette" ]
-              ~style:Style.[ px 16; py 9; rounded_lg; bg Palette.amber_400; color Palette.slate_950; border ~width:0 (); bold; text_xs; cursor_pointer ]
-              [ text "Fire Amber Toast" ];
+              ~attrs:[ Dom.attr "type" "button"; Dom.attr "data-q-magnetic" "1"; Dom.attr "data-qp-trigger-toast" "Press Ctrl+K anywhere to search pages & docs chapters" ]
+              ~style:Style.[ px 16; py 9; rounded_lg; bg Palette.indigo_600; color Palette.white; border ~width:0 (); bold; text_xs; cursor_pointer ]
+              [ text "Fire Indigo Toast" ];
             Dom.button
               ~attrs:[ Dom.attr "type" "button"; Dom.attr "data-q-magnetic" "1"; Dom.attr "data-qp-cmdk-open" "1" ]
-              ~style:Style.[ px 16; py 9; rounded_lg; bg Palette.indigo_600; color Palette.white; border ~width:0 (); bold; text_xs; cursor_pointer ]
+              ~style:Style.[ px 16; py 9; rounded_lg; bg surface_elev; color sea_green; border ~width:1 ~color:indigo_border (); bold; text_xs; cursor_pointer ]
               [ text "Open Ctrl+K Portal" ];
           ];
         ];

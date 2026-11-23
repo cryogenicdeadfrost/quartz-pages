@@ -1,200 +1,172 @@
-(* lib/pages/page_docs.ml — React.dev-Style Interactive Documentation Chapters + Live Contrast Calculator *)
+(* lib/pages/page_docs.ml — True 3-Column Nuxt / NestJS / SolidJS Documentation Portal
+   Left Sticky Categorized Tree (10 Deep Chapters), Center Readable Engineering Prose +
+   API Tables + Callouts + Prev/Next, Right Sticky TOC, hydrated dynamically via api/docs.json. *)
 
 open Quartz
+open Pages_core
 open Pages_ui.Site_ui
 
-type doc_chapter = {
-  id : string;
-  title : string;
-  tag : string;
-  summary : string;
-  code : string;
-  notes : string list;
-}
+let render_callout (c : Docs_catalog.callout) : Dom.node =
+  let cls = "qp-callout qp-callout-" ^ c.kind in
+  let title_col =
+    match c.kind with
+    | "tip" -> sea_green
+    | "important" -> `Hex "#a78bfa"
+    | _ -> cobalt_blue
+  in
+  Dom.div ~attrs:[ Dom.attr "class" cls ]
+    [
+      div ~style:Style.[ text_xs; bold; color title_col; mb 4 ] [ text (String.uppercase_ascii c.kind ^ " · " ^ c.title) ];
+      p ~style:Style.[ text_sm; color Palette.slate_200; m 0 ] [ text c.body ];
+    ]
 
-let chapters : doc_chapter list = [
-  {
-    id = "arch";
-    title = "1. Architecture: One Core, Many Targets";
-    tag = "quartz.core";
-    summary = "Everything in lib/core/ compiles without Unix or C libraries so identical application logic runs natively, on MirageOS unikernels, edge workers, and static sites.";
-    code =
-{|(* lib/core -> zero Unix deps; lib/runtime -> Unix, Browser, Edge, Mirage, Vercel *)
-open Quartz
+let render_api_table (rows : Docs_catalog.api_row list) : Dom.node =
+  if rows = [] then Dom.empty
+  else
+    Dom.table ~class_:"qp-api-table"
+      [
+        thead [
+          tr [
+            th [ text "API / Module" ];
+            th [ text "Signature / Kind" ];
+            th [ text "Description" ];
+          ];
+        ];
+        tbody
+          (List.map
+             (fun (r : Docs_catalog.api_row) ->
+               tr [
+                 td ~style:Style.[ color sea_green; font_mono; bold ] [ text r.symbol ];
+                 td ~style:Style.[ color (`Hex "#a78bfa"); font_mono; text_xs ] [ text r.signature ];
+                 td [ text r.desc ];
+               ])
+             rows);
+      ]
 
-module Mem_store = Store.Wal_store (Io.Wall_clock)
-module My_app = App.Make (Io.Wall_clock) (Mem_store) (Pubsub.Bus)|};
-    notes = [
-      "lib/core/reactivity: Signal (Context, on_cleanup), Promise (Abort, Timers, Scope), Resource";
-      "lib/core/ui: Dom (portal, error_boundary, lazy_load, query_selector), Style, Contrast, Headless, Charts, Scene3d";
-      "lib/core/web: Http, Router (base_path), Form, Middleware (Api_router, error_handler), Websocket, Isr, App";
-      "lib/core/data: Io, Json, Es_std (Url, Iter, Set_ops, Temporal, Emitter, Path), Crypto_util, Sql, Jobs";
-    ];
-  };
-  {
-    id = "signals";
-    title = "2. Fine-Grained Reactivity & Async Resources";
-    tag = "Signal + Resource";
-    summary = "Signals track subscribers without Virtual DOM overhead. Derive memos, batch multi-signal mutations, track undo/redo history, or run optimistic async mutations.";
-    code =
-{|open Quartz
-
-let count, set_count = use_state 0
-let doubled = use_memo (fun () -> !~count * 2)
-let history_sig = use_history "initial draft"
-
-let () =
-  batch (fun () ->
-    set_count 5;
-    Signal.set history_sig "updated draft")|};
-    notes = [
-      "Signal.make / use_state creates reactive state cells";
-      "Signal.computed / use_memo caches derived computations";
-      "Resource.make handles loading/ready/error states with automatic rollback on failure";
-    ];
-  };
-  {
-    id = "routing";
-    title = "3. Dynamic & Type-Safe GADT Routing";
-    tag = "Router.Path";
-    summary = "Mix expressive string patterns (/service/:id) with compile-time verified GADT combinators so malformed URL parameters never compile.";
-    code =
-{|open Quartz
-
-let routes =
-  with_layout my_shell [
-    route ~title:"Home" "/" home_page;
-    route ~title:"Service" "/service/:id" service_page;
-    gadt_route ~title:"Shard"
-      Router.Path.(s "cluster" @@ str @@ int nil)
-      (fun region shard_id ->
-        div [ textf "Region %s Shard #%d" region shard_id ]);
-  ]|};
-    notes = [
-      "Supports redirects (301/302), guards, route loaders, modal_slot, and parallel_slot";
-      "Router.audit_routes statically checks every internal <a href> during `quartz check`";
-    ];
-  };
-  {
-    id = "forms";
-    title = "4. Type-Safe Forms, Validation & Honeypots";
-    tag = "Quartz.Form";
-    summary = "Declarative field state with built-in email, min/max length, numeric, and pure-OCaml regex/glob pattern validators plus bot honeypot protection.";
-    code =
-{|open Quartz
-
-let email = Form.field ~name:"email" ~validators:[ Form.required; Form.email ] ""
-let code = Form.field ~name:"code" ~validators:[ Form.pattern "^[A-Z0-9-]+$" ] ""
-let ok = Form.validate_all [ email; code ]|};
-    notes = [
-      "Optional PCRE acceleration via the `quartz.re` opam adapter";
-      "Automatic aria-invalid & error message binding in Form views";
-    ];
-  };
-  {
-    id = "sql";
-    title = "5. Parameterized SQL & Multi-Backend Database Drivers";
-    tag = "Sql + Db_driver";
-    summary = "Write parameterized queries once with ? or $1..$n placeholders; compile safely for SQLite, PostgreSQL, or MySQL and execute via Node 22 node:sqlite, pg, LibSQL/Turso Hrana, or WAL.";
-    code =
-{|open Quartz
-
-let db = Db_driver.connect (Db_driver.Node_sqlite "app.db")
-let () = ignore (Db_driver.migrate db [
-  (1, "users", "CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY, email TEXT UNIQUE);")
-])
-let rows = Db_driver.query db (Sql.q "SELECT * FROM users WHERE email = ?" [ Sql.Text "ada@ocaml.org" ])|};
-    notes = [
-      "Sql.compile Postgres rewrites ? -> $1, $2 ... automatically";
-      "Sql.Embedded provides in-memory + WAL-persisted transactions with rollback";
-    ];
-  };
-  {
-    id = "deploy";
-    title = "6. Static Sites, Edge Workers, Docker & MirageOS";
-    tag = "Deploy + Vite";
-    summary = "Generate production GitHub Pages bundles (with .nojekyll, 404.html, sitemap.xml, llms.txt), Cloudflare Workers, Vercel v3 outputs, Dockerfiles, or MirageOS unikernels in one CLI command.";
-    code =
-{|# Export static bundle & run 6-stage doctor
-dune exec quartz -- check
-dune exec quartz -- build
-
-# Emit cloud target configs
-dune exec quartz -- deploy pages .
-dune exec quartz -- deploy cloudflare ./cf_dist
-dune exec quartz -- deploy docker .|};
-    notes = [
-      "Vite.run_vite_build automatically hashes styles.<hash>.css & quartz-runtime.<hash>.js";
-      "deploy emitters generate standalone quartz_edge.bc.js for Edge runtimes";
-    ];
-  };
-]
+let render_section (s : Docs_catalog.doc_section) : Dom.node =
+  let code_node =
+    match s.code with
+    | None -> Dom.empty
+    | Some src ->
+      div ~style:Style.[ flex_col; gap 8; my 12 ] [
+        (match s.code_title with
+         | Some t -> span ~style:Style.[ text_xs; font_mono; color Palette.slate_400 ] [ text t ]
+         | None -> Dom.empty);
+        code_block ~lang:s.code_lang src;
+      ]
+  in
+  section ~id:s.anchor ~style:Style.[ flex_col; gap 10; mt 28 ] [
+    h2 ~style:Style.[ text_2xl; bold; color Palette.slate_50; m 0; pb 8; border_b ~width:1 ~color:indigo_border () ]
+      [ text s.heading ];
+    div ~style:Style.[ flex_col; gap 6 ]
+      (List.map (fun para -> p [ text para ]) s.paragraphs);
+    code_node;
+    render_api_table s.api_rows;
+    (match s.callout with Some c -> render_callout c | None -> Dom.empty);
+  ]
 
 let render _params =
-  let gid = "docs-reader" in
-  let demo_ratio = Contrast.contrast_ratio Palette.slate_100 Palette.slate_900 in
-  let demo_lc = Contrast.apca_lc ~fg:Palette.slate_100 ~bg:Palette.slate_900 in
-  shell ~active_id:"docs"
-    (div ~style:Style.[ flex_col; gap 40 ] [
-      page_intro
-        ~variant:Primary
-        ~tag:"DOCUMENTATION HANDBOOK"
-        ~title:"Learn Quartz v4.3.0 Step-by-Step"
-        ~subtitle:"Architecture, fine-grained Signals & Promises, GADT routing with native base_path, parameterized SQL, Express-style Api_router, and multi-cloud deployment."
-        ();
-
-      accent_card
-        ~accent:"violet"
-        ~tag:"6 CHAPTERS"
-        ~title:"Interactive Handbook"
-        ~subtitle:"Select a chapter to inspect architecture notes and idiomatic OCaml code."
+  let first = List.hd Docs_catalog.chapters in
+  let second = List.nth Docs_catalog.chapters 1 in
+  let cats = Docs_catalog.categories () in
+  let demo_ratio = Contrast.contrast_ratio Palette.slate_100 surface_card in
+  let demo_lc = Float.abs (Contrast.apca_lc ~fg:Palette.slate_100 ~bg:surface_card) in
+  shell ~wide:true ~active_id:"docs"
+    (Dom.div ~attrs:[ Dom.attr "class" "qp-docs-grid" ] [
+      (* 1. Left Sticky Hierarchical Sidebar *)
+      aside ~attrs:[ Dom.attr "class" "qp-docs-sidebar"; Dom.attr "aria-label" "Documentation Chapters" ]
         [
-          Dom.div ~attrs:[ Dom.attr "data-qp-tabs-root" gid ] ~style:Style.[ flex_col; gap 18 ] [
-            div ~style:Style.[ flex_row; flex_wrap; gap 8 ]
-              (List.mapi (fun i ch ->
-                tab_button ~group:gid ~tab_id:ch.id ~active:(i = 0) ch.title) chapters);
-            div ~style:Style.[ flex_col; gap 14 ]
-              (List.mapi (fun i ch ->
-                Dom.div
-                  ~attrs:[ Dom.attr "data-qp-tab-pane" ch.id; Dom.attr "data-qp-tab-group" gid ]
-                  ~style:(if i = 0 then Style.[ flex_col; gap 16 ] else Style.[ hidden ])
-                  [
-                    div ~style:Style.[ flex_row; flex_wrap; justify_between; items_center; gap 10 ] [
-                      h2 ~style:Style.[ text_xl; bold; m 0; color Palette.slate_50 ] [ text ch.title ];
-                      badge ~variant:Success ch.tag;
-                    ];
-                    p ~style:Style.[ color Palette.slate_300; m 0 ] [ text ch.summary ];
-                    code_block ~lang:"ocaml" ch.code;
-                    ul ~style:Style.[ flex_col; gap 8; color Palette.slate_200; m 0 ]
-                      (List.map (fun n -> li [ text n ]) ch.notes);
-                  ]) chapters);
+          div ~style:Style.[ flex_col; gap 20 ]
+            (List.map
+               (fun (cat_name, items) ->
+                 div ~style:Style.[ flex_col; gap 4 ] [
+                   span ~style:Style.[ text_xs; bold; color Palette.slate_400; px 10; mb 4 ]
+                     [ text (String.uppercase_ascii cat_name) ];
+                   div ~style:Style.[ flex_col; gap 2 ]
+                     (List.map
+                        (fun (ch : Docs_catalog.doc_chapter) ->
+                          let is_first = ch.id = first.id in
+                          Dom.button
+                            ~attrs:
+                              ([
+                                 Dom.attr "type" "button";
+                                 Dom.attr "class" "qp-docs-nav-btn";
+                                 Dom.attr "data-qp-doc-nav" ch.id;
+                               ]
+                               @ (if is_first then [ Dom.attr "aria-current" "page" ] else []))
+                            [ text ch.title ])
+                        items);
+                 ])
+               cats);
+        ];
+
+      (* 2. Center Readable Prose Column *)
+      article ~attrs:[ Dom.attr "class" "qp-docs-prose" ]
+        [
+          div ~attrs:[ Dom.attr "data-qp-doc-body" "1" ] [
+            div ~style:Style.[ flex_row; items_center; gap 10; mb 10 ] [
+              badge ~variant:Success first.badge_txt;
+              span ~style:Style.[ text_xs; font_mono; color Palette.slate_400 ] [ text first.category ];
+            ];
+            h1 ~style:Style.[ text_4xl; bold; color Palette.slate_50; m 0; mb 12 ] [ text first.title ];
+            p ~style:Style.[ text_lg; color Palette.slate_300; m 0 ] [ text first.lead ];
+            div ~style:Style.[ flex_col; gap 8 ] (List.map render_section first.sections);
+            div ~style:Style.[ flex_row; justify_end; mt 32; pt 20; border_t ~width:1 ~color:indigo_border () ] [
+              Dom.button
+                ~attrs:[ Dom.attr "type" "button"; Dom.attr "data-qp-doc-nav" second.id ]
+                ~style:Style.[ px 16; py 10; rounded_lg; bg surface_card; color sea_green; border ~width:1 ~color:indigo_border (); text_sm; bold; cursor_pointer ]
+                [ text ("Next: " ^ second.title ^ " ->") ];
+            ];
+          ];
+
+          (* Live WCAG + APCA Contrast Lab at bottom of Docs *)
+          div ~id:"contrast-lab" ~style:Style.[ mt 48 ] [
+            accent_card
+              ~accent:"seagreen"
+              ~tag:"LIVE CONTRAST TOOL"
+              ~title:"Interactive WCAG 2.1 + APCA Contrast Verifier"
+              ~subtitle:"Test any foreground/background pair with the same contrast math Quartz runs during `quartz check`."
+              [
+                div ~style:Style.[ flex_row; flex_wrap; gap 16; items_center ] [
+                  div ~style:Style.[ flex_col; gap 6 ] [
+                    Dom.label ~for_:"qp-fg-pick" ~style:Style.[ text_xs; bold; color Palette.slate_300 ] [ text "Foreground" ];
+                    Dom.input ~id:"qp-fg-pick" ~type_:"color" ~value:"#f1f5f9" ~attrs:[ Dom.attr "aria-label" "Foreground Color Picker" ] ();
+                  ];
+                  div ~style:Style.[ flex_col; gap 6 ] [
+                    Dom.label ~for_:"qp-bg-pick" ~style:Style.[ text_xs; bold; color Palette.slate_300 ] [ text "Background" ];
+                    Dom.input ~id:"qp-bg-pick" ~type_:"color" ~value:"#101426" ~attrs:[ Dom.attr "aria-label" "Background Color Picker" ] ();
+                  ];
+                  div
+                    ~attrs:[ Dom.attr "data-qp-contrast-sample" "1" ]
+                    ~style:Style.[ px 18; py 11; rounded_lg; bg surface_card; color Palette.slate_100; border ~width:1 ~color:indigo_border () ]
+                    [ text "Sample UI Text Preview" ];
+                ];
+                p ~attrs:[ Dom.attr "data-qp-contrast-readout" "1" ]
+                  ~style:Style.[ text_sm; font_mono; color sea_green; m 0 ]
+                  [ textf "WCAG Ratio: %.2f:1 (AAA PASS) | APCA Lc: %.1f" demo_ratio demo_lc ];
+              ];
           ];
         ];
 
-      accent_card
-        ~accent:"emerald"
-        ~tag:"LIVE WCAG + APCA"
-        ~title:"Real-Time Color Contrast Analyzer"
-        ~subtitle:"Pick any foreground and background color to compute WCAG 2.1 ratio and APCA perceptual luminance (Lc) live."
+      (* 3. Right Sticky "On This Page" TOC *)
+      aside ~attrs:[ Dom.attr "class" "qp-docs-toc"; Dom.attr "aria-label" "On This Page" ]
         [
-          div ~style:Style.[ flex_col; gap 16 ] [
-            div ~style:Style.[ flex_row; flex_wrap; gap 16; items_center ] [
-              div ~style:Style.[ flex_col; gap 6 ] [
-                Dom.label ~for_:"qp-fg-pick" ~style:Style.[ text_xs; bold; color Palette.slate_300 ] [ text "Foreground Hex" ];
-                Dom.input ~id:"qp-fg-pick" ~type_:"color" ~value:"#f1f5f9" ~attrs:[ Dom.attr "aria-label" "Foreground Color Picker" ] ();
-              ];
-              div ~style:Style.[ flex_col; gap 6 ] [
-                Dom.label ~for_:"qp-bg-pick" ~style:Style.[ text_xs; bold; color Palette.slate_300 ] [ text "Background Hex" ];
-                Dom.input ~id:"qp-bg-pick" ~type_:"color" ~value:"#0f172a" ~attrs:[ Dom.attr "aria-label" "Background Color Picker" ] ();
-              ];
-              div
-                ~attrs:[ Dom.attr "data-qp-contrast-sample" "1" ]
-                ~style:Style.[ px 20; py 12; rounded_lg; bg Palette.slate_900; color Palette.slate_100; border ~width:1 ~color:Palette.slate_700 () ]
-                [ text "Sample UI Text Contrast Preview" ];
+          div ~style:Style.[ flex_col; gap 12 ] [
+            span ~style:Style.[ text_xs; bold; color Palette.slate_400 ] [ text "ON THIS PAGE" ];
+            div ~attrs:[ Dom.attr "data-qp-doc-toc" "1" ] ~style:Style.[ flex_col; gap 8 ]
+              (List.map
+                 (fun (s : Docs_catalog.doc_section) ->
+                   Dom.a
+                     ~href:("#" ^ s.anchor)
+                     ~style:Style.[ text_xs; color Palette.slate_300; no_underline ]
+                     [ text s.heading ])
+                 first.sections);
+            div ~style:Style.[ pt 14; mt 8; border_t ~width:1 ~color:indigo_border (); flex_col; gap 6 ] [
+              span ~style:Style.[ text_xs; bold; color Palette.slate_400 ] [ text "RELEASE SPEC" ];
+              span ~style:Style.[ text_xs; font_mono; color sea_green ] [ text ("Quartz " ^ Site_config.quartz_version) ];
+              span ~style:Style.[ text_xs; font_mono; color Palette.slate_400 ] [ text "OCaml >= 4.13 · 0 Core Deps" ];
+              Dom.a ~href:"#contrast-lab" ~style:Style.[ text_xs; color cobalt_blue; no_underline; pt 4 ] [ text "Contrast Verifier ->" ];
             ];
-            p ~attrs:[ Dom.attr "data-qp-contrast-readout" "1" ]
-              ~style:Style.[ text_sm; font_mono; color Palette.emerald_400; m 0 ]
-              [ textf "WCAG Ratio: %.2f:1 (AAA PASS) | APCA Lc: %.1f" demo_ratio demo_lc ];
           ];
         ];
     ])

@@ -173,6 +173,9 @@ let register_sandbox_apis () =
     let ocaml = Import_dts.generate_ocaml_plug ~pkg src in
     Middleware.json_res (Json.obj [ ("ok", Json.bool true); ("ocaml", Json.string ocaml) ]));
 
+  Api_router.get api "/docs" (fun _ _ ->
+    Middleware.json_res (Docs_catalog.catalog_json ()));
+
   Api_router.post api "/reset" (fun _ _ ->
     ignore (Db_driver.exec db (Sql.q "DELETE FROM tasks" []));
     Sandbox_schema.bootstrap_db db;
@@ -208,6 +211,7 @@ let run_export ~out_dir ~base_path ~base_url =
   in
   run_vite_build ~out_dir ~base_url ~title:"Quartz — Full-Stack OCaml Web Framework" ~public_dir:"public" pages;
   write_json_asset (Filename.concat out_dir "api/catalog.json") (Snippet_catalog.catalog_json ());
+  write_json_asset (Filename.concat out_dir "api/docs.json") (Docs_catalog.catalog_json ());
   write_json_asset (Filename.concat out_dir "api/seed.json") (Sandbox_schema.seed_json_payload ());
   Printf.printf "  [OK] Wrote static API catalogs -> %s/api/*.json\n%!" out_dir
 
