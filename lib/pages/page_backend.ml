@@ -73,7 +73,7 @@ let render _params =
                   ();
                 div ~style:Style.[ flex_row; flex_wrap; gap 10 ] [
                   Dom.button
-                    ~attrs:[ Dom.attr "type" "button"; Dom.attr "data-qp-send-api" "1"; Dom.attr "data-q-magnetic" "1" ]
+                    ~attrs:[ Dom.attr "type" "button"; Dom.attr "data-qp-send-api" "1" ]
                     ~style:Style.[ px 16; py 9; rounded_lg; bg sea_green_solid; color Palette.slate_950; border ~width:0 (); bold; text_xs; cursor_pointer ]
                     [ text "Send HTTP Request" ];
                   Dom.button
@@ -106,7 +106,7 @@ let render _params =
                   ();
                 div ~style:Style.[ flex_row; flex_wrap; gap 8 ] [
                   Dom.button
-                    ~attrs:[ Dom.attr "type" "button"; Dom.attr "data-qp-run-sql" "1"; Dom.attr "data-q-magnetic" "1" ]
+                    ~attrs:[ Dom.attr "type" "button"; Dom.attr "data-qp-run-sql" "1" ]
                     ~style:Style.[ px 16; py 9; rounded_lg; bg sea_green_solid; color Palette.slate_950; border ~width:0 (); bold; text_xs; cursor_pointer ]
                     [ text "Run SQL Query" ];
                   Dom.button

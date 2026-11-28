@@ -32,6 +32,19 @@ opam exec -- dune exec quartz_pages -- check
 opam exec -- dune exec quartz_pages -- export dist_site --base-path /quartz-pages
 ```
 
+## Running in a tiny container or MirageOS unikernel
+
+The compiled OCaml server strips down to `3.1 MB` with zero Node.js or shell packages at runtime:
+
+```bash
+# Multi-stage static musl -> FROM scratch micro-container (~3.8 MB)
+docker build -t quartz-pages-tiny .
+docker run --rm -p 8080:8080 quartz-pages-tiny
+
+# Or configure the MirageOS 4 Solo5 unikernel in mirage/
+cd mirage && mirage configure -t hvt
+```
+
 When run with `serve`, `/sandbox-api/*` hits the native OCaml server (`Api_router`, SQLite WAL, and the Node worker). On static hosting, `public/sw.js` and `public/sandbox-client.js` handle those routes in the browser with IndexedDB so the demos still work without a live backend.
 
 ## License

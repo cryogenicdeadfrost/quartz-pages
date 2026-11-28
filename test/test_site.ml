@@ -177,7 +177,7 @@ let test_static_build () =
 
 let test_docs_catalog () =
   let chs = Docs_catalog.chapters in
-  assert_true "docs catalog >= 10 chapters" (List.length chs >= 10);
+  assert_true "docs catalog >= 13 chapters" (List.length chs >= 13);
   List.iter
     (fun (ch : Docs_catalog.doc_chapter) ->
       assert_true ("doc chapter has sections: " ^ ch.id) (ch.sections <> []);
@@ -188,6 +188,36 @@ let test_docs_catalog () =
   Printf.printf "  [PASS] Docs_catalog (%d deep chapters across %d categories)\n%!"
     (List.length chs) (List.length (Docs_catalog.categories ()))
 
+let test_tinyvm_and_magnetic_scope () =
+  let contains s sub =
+    let ls = String.length s and lsub = String.length sub in
+    let rec go i =
+      if i + lsub > ls then false
+      else if String.sub s i lsub = sub then true
+      else go (i + 1)
+    in
+    go 0
+  in
+  let exchanges = Tinyvm_trace.sample_exchanges () in
+  assert_true "tinyvm exchanges = 3" (List.length exchanges = 3);
+  let health = List.nth exchanges 0 in
+  let asset = List.nth exchanges 1 in
+  assert_true "tinyvm health returns 200 OK" (contains health.raw_response "200 OK");
+  assert_true "tinyvm health returns mirage_solo5_hvt" (contains health.raw_response "mirage_solo5_hvt");
+  assert_true "tinyvm asset returns text/css" (contains asset.raw_response "text/css");
+  (* Ensure data-q-magnetic is restricted strictly to the dedicated demo on /charts-3d *)
+  Site_config.set_base_path "";
+  List.iter
+    (fun (path, _title, fn) ->
+      let html = (Dom.compile_node (fn [])).html in
+      let has_mag = contains html {|data-q-magnetic="1"|} in
+      if path = "/charts-3d" then
+        assert_true "/charts-3d keeps single magnetic pull demo" has_mag
+      else
+        assert_true (path ^ " must not have magnetic buttons") (not has_mag))
+    (route_defs ());
+  Printf.printf "  [PASS] Tinyvm_trace (Mirage_adapter.handle_raw_http) & single magnetic demo scope\n%!"
+
 let () =
   Printf.printf "Running quartz-pages integration tests...\n%!";
   test_routes_and_a11y ~base_path:"";
@@ -195,5 +225,6 @@ let () =
   test_db_and_sql ();
   test_snippet_catalog ();
   test_docs_catalog ();
+  test_tinyvm_and_magnetic_scope ();
   test_static_build ();
   Printf.printf "All quartz-pages tests passed.\n%!"

@@ -296,6 +296,26 @@ code, pre, kbd, [data-qp-runtime-pill] {
   min-height: 148px;
 }
 
+/* TinyVM & Micro-Container Stack Visualizer */
+.qp-vm-bar-track {
+  width: 100%;
+  height: 8px;
+  border-radius: 9999px;
+  background: rgba(21, 27, 51, 0.95);
+  border: 1px solid rgba(129, 140, 248, 0.16);
+  overflow: hidden;
+}
+
+.qp-vm-layer {
+  font-family: var(--qp-font-mono);
+  font-size: 11.5px;
+  color: #cbd5e1;
+  padding: 5px 9px;
+  border-radius: 6px;
+  background: rgba(16, 20, 38, 0.85);
+  border: 1px solid rgba(129, 140, 248, 0.14);
+}
+
 [data-qp-tilt="1"] { transform-style: preserve-3d; will-change: transform; }
 
 [data-q-magnetic="1"] {

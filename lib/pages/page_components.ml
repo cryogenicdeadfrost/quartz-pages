@@ -81,7 +81,7 @@ let render _params =
         ~variant:Primary
         ~tag:"UI, MOTION & CONTRAST STUDIO"
         ~title:"Sleek Components, Motion Physics & Live Contrast"
-        ~subtitle:"Every color swatch below is computed live with `Quartz.Contrast` (zero hardcoded scores). Try dragging the physics card, hovering magnetic buttons, or pressing `Ctrl+K`."
+        ~subtitle:"Every color swatch below is computed live with `Quartz.Contrast` (zero hardcoded scores). Try dragging the physics card, firing an aria-live toast, or pressing `Ctrl+K`."
         ();
 
       accent_card
@@ -103,15 +103,15 @@ let render _params =
             ];
           div ~style:Style.[ flex_row; flex_wrap; gap 10; pt 6 ] [
             Dom.button
-              ~attrs:[ Dom.attr "type" "button"; Dom.attr "data-q-magnetic" "1"; Dom.attr "data-qp-trigger-toast" "All contrast pairs passed WCAG AA + APCA" ]
+              ~attrs:[ Dom.attr "type" "button"; Dom.attr "data-qp-trigger-toast" "All contrast pairs passed WCAG AA + APCA" ]
               ~style:Style.[ px 16; py 9; rounded_lg; bg sea_green_solid; color Palette.slate_950; border ~width:0 (); bold; text_xs; cursor_pointer ]
               [ text "Fire Sea-Green Toast" ];
             Dom.button
-              ~attrs:[ Dom.attr "type" "button"; Dom.attr "data-q-magnetic" "1"; Dom.attr "data-qp-trigger-toast" "Press Ctrl+K anywhere to search pages & docs chapters" ]
+              ~attrs:[ Dom.attr "type" "button"; Dom.attr "data-qp-trigger-toast" "Press Ctrl+K anywhere to search pages & docs chapters" ]
               ~style:Style.[ px 16; py 9; rounded_lg; bg Palette.indigo_600; color Palette.white; border ~width:0 (); bold; text_xs; cursor_pointer ]
               [ text "Fire Indigo Toast" ];
             Dom.button
-              ~attrs:[ Dom.attr "type" "button"; Dom.attr "data-q-magnetic" "1"; Dom.attr "data-qp-cmdk-open" "1" ]
+              ~attrs:[ Dom.attr "type" "button"; Dom.attr "data-qp-cmdk-open" "1" ]
               ~style:Style.[ px 16; py 9; rounded_lg; bg surface_elev; color sea_green; border ~width:1 ~color:indigo_border (); bold; text_xs; cursor_pointer ]
               [ text "Open Ctrl+K Portal" ];
           ];

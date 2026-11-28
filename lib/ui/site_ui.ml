@@ -213,7 +213,7 @@ let accent_card ?(tilt = false) ~(accent : string) ~(tag : string) ~(title : str
       div ~style:Style.[ flex_col; gap 12; flex_1 ] children;
     ]
 
-let magnetic_link ~href ~bg_c ~fg_c ?border_c label_txt =
+let cta_link ~href ~bg_c ~fg_c ?border_c label_txt =
   let b_style =
     match border_c with
     | Some c -> [ Style.border ~width:1 ~color:c () ]
@@ -221,7 +221,6 @@ let magnetic_link ~href ~bg_c ~fg_c ?border_c label_txt =
   in
   Dom.a
     ~href
-    ~attrs:[ Dom.attr "data-q-magnetic" "1" ]
     ~style:
       (Style.[
          px 20;
@@ -232,6 +231,7 @@ let magnetic_link ~href ~bg_c ~fg_c ?border_c label_txt =
          bold;
          text_sm;
          no_underline;
+         transition_all;
        ]
        @ b_style)
     [ text label_txt ]

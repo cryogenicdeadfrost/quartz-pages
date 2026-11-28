@@ -32,7 +32,7 @@ let render _params =
         ];
         div ~style:Style.[ flex_row; flex_wrap; gap 8; items_center ] [
           Dom.button
-            ~attrs:[ Dom.attr "type" "button"; Dom.attr "data-qp-hero-action" "add-replica"; Dom.attr "data-q-magnetic" "1" ]
+            ~attrs:[ Dom.attr "type" "button"; Dom.attr "data-qp-hero-action" "add-replica" ]
             ~style:Style.[ px 14; py 8; rounded_lg; bg sea_green_solid; color Palette.slate_950; border ~width:0 (); bold; text_xs; cursor_pointer ]
             [ text "+ Add Replica" ];
           Dom.button
@@ -64,8 +64,8 @@ let render _params =
               "Fine-grained Signals, ES2025 Promises, Express-style Api_router, parameterized SQL, WAI-ARIA primitives, pure-SVG charts, and WebGPU 3D—compiled cleanly for native servers, edge workers, and static sites."
           ];
           div ~style:Style.[ flex_row; flex_wrap; gap 12; pt 4 ] [
-            magnetic_link ~href:(Site_config.href "/docs") ~bg_c:sea_green_solid ~fg_c:Palette.slate_950 "Get Started ->";
-            magnetic_link ~href:(Site_config.href "/backend") ~bg_c:surface_card ~fg_c:Palette.slate_100 ~border_c:indigo_border "Live API & SQL";
+            cta_link ~href:(Site_config.href "/docs") ~bg_c:sea_green_solid ~fg_c:Palette.slate_950 "Get Started ->";
+            cta_link ~href:(Site_config.href "/adapters") ~bg_c:surface_card ~fg_c:Palette.slate_100 ~border_c:indigo_border "TinyVM & Containers";
           ];
           div ~style:Style.[ flex_row; items_center; gap 10; px 12; py 9; rounded_lg; bg surface_card; border ~width:1 ~color:indigo_border () ] [
             code ~style:Style.[ text_xs; color sea_green; flex_1 ] [ text "$ opam pin add quartz .../quartz.git#v4.3.0 -y" ];
@@ -139,17 +139,17 @@ let render _params =
             ];
           accent_card ~tilt:true
             ~accent:"violet"
-            ~tag:"CHARTS + 3D"
-            ~title:"SVG Charts, WebGPU 3D & NPM Plugs"
-            ~subtitle:"8 pure-SVG chart types, 60fps WGSL/WebGL2 meshes, and zero-porting `esm.sh` + Node NDJSON workers."
+            ~tag:"TINYVM + 3D"
+            ~title:"3.1 MB Micro-Containers, MirageOS & 3D"
+            ~subtitle:"Ship the entire server in `FROM scratch` (~3.8 MB) or a Solo5 unikernel alongside SVG charts and WebGPU 3D."
             [
               div ~style:Style.[ flex_row; flex_wrap; gap 16 ] [
+                Dom.a ~href:(Site_config.href "/adapters")
+                  ~style:Style.[ text_sm; bold; color sea_green; no_underline ]
+                  [ text "TinyVM & Plugs ->" ];
                 Dom.a ~href:(Site_config.href "/charts-3d")
                   ~style:Style.[ text_sm; bold; color soft_violet; no_underline ]
                   [ text "Charts & 3D ->" ];
-                Dom.a ~href:(Site_config.href "/adapters")
-                  ~style:Style.[ text_sm; bold; color sea_green; no_underline ]
-                  [ text "JS/Node Plugs ->" ];
               ];
             ];
         ];
@@ -159,8 +159,8 @@ let render _params =
         ~attrs:[ Dom.attr "data-qp-grid-3" "1"; Dom.attr "data-qp-reveal" "1" ]
         ~style:Style.[ grid_cols 3; gap 18 ]
         [
-          stat_card ~label:"Core Deps" ~value:"0 External" ~delta:"Pure stdlib" ~positive:true ();
+          stat_card ~label:"Stripped Binary" ~value:"3.1 MB" ~delta:"FROM scratch" ~positive:true ();
           stat_card ~label:"Page Budget" ~value:"<= 64 kB" ~delta:"Minified SSG" ~positive:true ();
-          stat_card ~label:"Handbook" ~value:"12 Chapters" ~delta:"Ctrl+K Search" ~positive:true ();
+          stat_card ~label:"Handbook" ~value:"13 Chapters" ~delta:"Ctrl+K Search" ~positive:true ();
         ];
     ])

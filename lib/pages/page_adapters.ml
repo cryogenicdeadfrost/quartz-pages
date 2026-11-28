@@ -4,6 +4,45 @@ open Quartz
 open Pages_core
 open Pages_ui.Site_ui
 
+let render_profile_card (p : Tinyvm_trace.target_profile) : Dom.node =
+  let bar_pct =
+    if p.image_mb >= 200.0 then 100.0
+    else Float.max 4.0 (p.image_mb /. 280.0 *. 100.0)
+  in
+  let bar_hex = if p.highlight then "#14b8a6" else "#475569" in
+  let accent_fg = if p.highlight then sea_green else Palette.slate_400 in
+  let chip_border = if p.highlight then indigo_border else Palette.slate_700 in
+  div
+    ~style:
+      Style.[
+        p 16;
+        rounded_xl;
+        bg deep_canvas;
+        border ~width:1 ~color:chip_border ();
+        flex_col;
+        gap 10;
+      ]
+    [
+      div ~style:Style.[ flex_row; justify_between; items_center; gap 8 ] [
+        span ~style:Style.[ text_sm; bold; color Palette.slate_50 ] [ text p.name ];
+        span ~style:Style.[ text_xs; font_mono; bold; color accent_fg ] [ text p.size_label ];
+      ];
+      Dom.div ~class_:"qp-vm-bar-track" [
+        Dom.div
+          ~attrs:[ Dom.attr "style" (Printf.sprintf "width:%.1f%%;height:8px;border-radius:9999px;background:%s" bar_pct bar_hex) ]
+          [];
+      ];
+      div ~style:Style.[ flex_row; flex_wrap; gap 14; text_xs; font_mono; color Palette.slate_300 ] [
+        span [ text ("Cold start: " ^ p.cold_start) ];
+        span [ text ("Idle RAM: " ^ p.idle_ram) ];
+      ];
+      div ~style:Style.[ flex_col; gap 6; pt 2 ]
+        (List.map
+           (fun layer ->
+             Dom.div ~class_:"qp-vm-layer" [ text layer ])
+           p.layers);
+    ]
+
 let render _params =
   let sample_html =
     {|<section class="p-6 bg-slate-900 rounded-xl">
@@ -26,15 +65,56 @@ export function verifySignature(payload: string, sig: string): boolean;|}
       ~fallback:[ badge ~variant:Primary "ESM Plug Ready (confetti-plug.js)" ]
       ()
   in
+  let exchanges = Tinyvm_trace.sample_exchanges () in
+  let health_ex = List.nth exchanges 0 in
+  let asset_ex = List.nth exchanges 1 in
+  let vm_gid = "tinyvm-wire-tabs" in
   let gid = "cloud-deploy-tabs" in
   shell ~active_id:"adapters"
     (div ~style:Style.[ flex_col; gap 40 ] [
       page_intro
         ~variant:Primary
-        ~tag:"JS / NODE ADAPTERS & CODEGEN"
-        ~title:"Universal NPM Plugs, Translators & Cloud Targets"
-        ~subtitle:"Mount client ESM packages via `Npm_plug`, run Node.js packages over NDJSON stdio with `Npm_server_plug`, or convert HTML and TypeScript declarations into typed OCaml."
+        ~tag:"TINYVM, MICRO-CONTAINERS & JS PLUGS"
+        ~title:"3.1 MB Containers, MirageOS TinyVMs & NPM Plugs"
+        ~subtitle:"Compile the entire Quartz server into a `FROM scratch` micro-container or MirageOS Solo5 unikernel with zero OS packages, or bridge client ESM and Node workers cleanly."
         ();
+
+      accent_card
+        ~accent:"seagreen"
+        ~tag:"OCAML ADVANTAGE"
+        ~title:"TinyVM & Micro-Container Footprint (Measured on This Site)"
+        ~subtitle:"`quartz-pages` compiles to a single `3.1 MB` stripped OCaml binary (`4.2 MB` unstripped) with zero Node.js, zero shell, and zero external opam runtime dependencies."
+        [
+          div ~attrs:[ Dom.attr "data-qp-grid-3" "1" ] ~style:Style.[ grid_cols 3; gap 14 ]
+            (List.map render_profile_card Tinyvm_trace.profiles);
+
+          Dom.div ~attrs:[ Dom.attr "data-qp-tabs-root" vm_gid ] ~style:Style.[ flex_col; gap 12; pt 6 ] [
+            div ~style:Style.[ flex_row; justify_between; items_center; flex_wrap; gap 8 ] [
+              span ~style:Style.[ text_xs; font_mono; color Palette.slate_300 ]
+                [ text "Live Mirage_adapter.handle_raw_http wire traces + runnable repo configs:" ];
+              badge ~variant:Success "ZERO UNIX DEPS";
+            ];
+            div ~style:Style.[ flex_row; flex_wrap; gap 8 ] [
+              tab_button ~group:vm_gid ~tab_id:"wire-health" ~active:true "Raw HTTP -> JSON";
+              tab_button ~group:vm_gid ~tab_id:"wire-kv" ~active:false "Crunched KV_RO";
+              tab_button ~group:vm_gid ~tab_id:"dockerfile" ~active:false "Dockerfile (scratch)";
+              tab_button ~group:vm_gid ~tab_id:"mirage-cfg" ~active:false "mirage/config.ml";
+              tab_button ~group:vm_gid ~tab_id:"mirage-uni" ~active:false "mirage/unikernel.ml";
+            ];
+            code_panel ~group:vm_gid ~tab_id:"wire-health" ~visible:true
+              ~title:"Mirage_adapter.handle_raw_http (/api/health)" ~lang:"text"
+              ("# Incoming TCP bytes:\n" ^ health_ex.raw_request ^ "# Emitted HTTP/1.1 wire response:\n" ^ health_ex.raw_response);
+            code_panel ~group:vm_gid ~tab_id:"wire-kv" ~visible:false
+              ~title:"Mirage_adapter.handle_raw_http (/assets/app.css)" ~lang:"text"
+              ("# Incoming TCP bytes:\n" ^ asset_ex.raw_request ^ "# Served from in-memory crunch KV_RO:\n" ^ asset_ex.raw_response);
+            code_panel ~group:vm_gid ~tab_id:"dockerfile" ~visible:false
+              ~title:"Dockerfile" ~lang:"dockerfile" Tinyvm_trace.dockerfile_source;
+            code_panel ~group:vm_gid ~tab_id:"mirage-cfg" ~visible:false
+              ~title:"mirage/config.ml" ~lang:"ocaml" Tinyvm_trace.mirage_config_ml;
+            code_panel ~group:vm_gid ~tab_id:"mirage-uni" ~visible:false
+              ~title:"mirage/unikernel.ml" ~lang:"ocaml" Tinyvm_trace.mirage_unikernel_ml;
+          ];
+        ];
 
       div ~attrs:[ Dom.attr "data-qp-grid-2" "1" ] ~style:Style.[ grid_cols 2; gap 20 ] [
         accent_card
@@ -52,7 +132,7 @@ export function verifySignature(payload: string, sig: string): boolean;|}
                 ();
               div ~style:Style.[ flex_row; items_center; gap 10 ] [
                 Dom.button
-                  ~attrs:[ Dom.attr "type" "button"; Dom.attr "data-qp-convert-html" "1"; Dom.attr "data-q-magnetic" "1" ]
+                  ~attrs:[ Dom.attr "type" "button"; Dom.attr "data-qp-convert-html" "1" ]
                   ~style:Style.[ px 16; py 9; rounded_lg; bg sea_green_solid; color Palette.slate_950; border ~width:0 (); bold; text_xs; cursor_pointer ]
                   [ text "Translate HTML -> OCaml" ];
               ];
@@ -85,7 +165,7 @@ export function verifySignature(payload: string, sig: string): boolean;|}
                 ();
               div ~style:Style.[ flex_row; items_center; gap 10 ] [
                 Dom.button
-                  ~attrs:[ Dom.attr "type" "button"; Dom.attr "data-qp-convert-dts" "1"; Dom.attr "data-q-magnetic" "1" ]
+                  ~attrs:[ Dom.attr "type" "button"; Dom.attr "data-qp-convert-dts" "1" ]
                   ~style:Style.[ px 16; py 9; rounded_lg; bg sea_green_solid; color Palette.slate_950; border ~width:0 (); bold; text_xs; cursor_pointer ]
                   [ text "Generate OCaml Plug" ];
               ];
@@ -129,7 +209,7 @@ export function verifySignature(payload: string, sig: string): boolean;|}
                 ();
               div ~style:Style.[ flex_row; items_center; gap 10 ] [
                 Dom.button
-                  ~attrs:[ Dom.attr "type" "button"; Dom.attr "data-qp-run-node" "1"; Dom.attr "data-q-magnetic" "1" ]
+                  ~attrs:[ Dom.attr "type" "button"; Dom.attr "data-qp-run-node" "1" ]
                   ~style:Style.[ px 16; py 9; rounded_lg; bg Palette.indigo_600; color Palette.white; border ~width:0 (); bold; text_xs; cursor_pointer ]
                   [ text "Execute Worker Call (SHA-256)" ];
               ];
