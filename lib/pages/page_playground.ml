@@ -18,7 +18,9 @@ let render _params =
           ~subtitle:t.description
           [
             span ~style:Style.[ text_xs; font_mono; color sea_green ] [ text ("Stack: " ^ t.stack) ];
-            expressive_code ~title:"terminal" ~lang:"bash" (Printf.sprintf "dune exec quartz -- create %s ./my-%s" t.id t.id);
+            Dom.div ~class_:"qp-template-cmd" [
+              expressive_code ~title:"cli" ~lang:"bash" (Printf.sprintf "quartz create %s ./app" t.id);
+            ];
           ])
       Scaffolder.available_templates
   in

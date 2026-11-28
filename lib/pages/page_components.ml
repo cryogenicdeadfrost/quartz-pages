@@ -78,10 +78,10 @@ let render _params =
   shell ~active_id:"components"
     (div ~style:Style.[ flex_col; gap 40 ] [
       page_intro
-        ~variant:Danger
+        ~variant:Primary
         ~tag:"UI, MOTION & CONTRAST STUDIO"
         ~title:"Sleek Components, Motion Physics & Live Contrast"
-        ~subtitle:"Every color swatch below is computed live with Quartz.Contrast (zero hardcoded scores). Try dragging the physics card, hovering magnetic buttons, or pressing Ctrl+K."
+        ~subtitle:"Every color swatch below is computed live with `Quartz.Contrast` (zero hardcoded scores). Try dragging the physics card, hovering magnetic buttons, or pressing `Ctrl+K`."
         ();
 
       accent_card
@@ -122,34 +122,35 @@ let render _params =
         ~style:Style.[ grid_cols 2; gap 20 ]
         [
           accent_card
-            ~accent:"cyan"
+            ~accent:"blue"
             ~tag:"HEADLESS ARIA"
             ~title:"WAI-ARIA Tabs & Zero-JS Accordion"
-            ~subtitle:"Keyboard arrow navigation with roving tabindex + native <details> disclosure."
+            ~subtitle:"Keyboard arrow navigation with roving tabindex + native `<details>` disclosure."
             [
               Headless.tabs
                 ~group_id:"comp-demo-tabs"
                 ~active_id:"signals-tab"
                 ~bar_style:Style.[ flex_row; flex_wrap; gap 8 ]
                 ~tab_style:(fun is_active ->
-                  let bg_col = if is_active then Palette.sky_400 else Palette.slate_800 in
+                  let bg_col = if is_active then sea_green_solid else surface_elev in
                   let fg_col = if is_active then Palette.slate_950 else Palette.slate_200 in
+                  let bdr_col = if is_active then sea_green else indigo_border in
                   Style.[
                     px 12;
                     py 7;
                     rounded_lg;
-                    border ~width:0 ();
+                    border ~width:1 ~color:bdr_col ();
                     cursor_pointer;
                     bg bg_col;
                     color fg_col;
                     text_xs;
                     bold;
                   ])
-                ~panel_style:Style.[ p 16; rounded_lg; bg Palette.slate_950; border ~width:1 ~color:Palette.slate_800 () ]
+                ~panel_style:Style.[ p 16; rounded_lg; bg deep_canvas; border ~width:1 ~color:indigo_border () ]
                 tab_spec;
               Headless.accordion_item
                 ~open_:true
-                ~summary_style:Style.[ font_bold; color Palette.sky_400; cursor_pointer; text_sm ]
+                ~summary_style:Style.[ font_bold; color sea_green; cursor_pointer; text_sm ]
                 ~panel_style:Style.[ pt 8; color Palette.slate_300; text_sm ]
                 ~summary_kids:[ text "Progressive Disclosure (<details>)" ]
                 [ text "Renders crisp collapsible panels natively even if JavaScript is disabled." ];
@@ -176,7 +177,7 @@ let render _params =
         ~title:"Stepper, Progress Meters, Data Table & Release Timeline"
         ~subtitle:"High-contrast data presentation components built purely in OCaml."
         [
-          div ~style:Style.[ pb 10; border_b ~width:1 ~color:indigo_border () ] [
+          Dom.div ~class_:"qp-stepper-wrap" ~style:Style.[ pb 14; border_b ~width:1 ~color:indigo_border () ] [
             stepper ~current_step:3 [ "Pure Core"; "WAI-ARIA"; "SQL + Plugs"; "v4.3.0" ];
           ];
           div ~style:Style.[ flex_col; gap 12; py 6 ] [

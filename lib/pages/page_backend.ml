@@ -5,7 +5,10 @@ open Pages_core
 open Pages_ui.Site_ui
 
 let render _params =
-  let sample_q = Sql.q "SELECT id, title, status FROM tasks WHERE status = ? ORDER BY priority ASC" [ Sql.Text "active" ] in
+  let sample_q =
+    Sql.q "SELECT id, title, status\nFROM tasks\nWHERE status = ?\nORDER BY priority ASC"
+      [ Sql.Text "active" ]
+  in
   let pg_sql, _ = Sql.compile Sql.Postgres sample_q in
   let sqlite_sql, _ = Sql.compile Sql.Sqlite sample_q in
   let resp_cmd = Db_driver.encode_resp_command [ "SET"; "session:demo"; "quartz_v4" ] in
@@ -32,12 +35,12 @@ let render _params =
           [
             div
               ~attrs:[ Dom.attr "data-qp-api-workbench" "1" ]
-              ~style:Style.[ flex_col; gap 12 ]
+              ~style:Style.[ flex_col; gap 12; flex_1 ]
               [
                 div ~style:Style.[ flex_row; flex_wrap; gap 8 ] [
                   Dom.select
                     ~id:"qp-api-method"
-                    ~style:Style.[ p 8; rounded_lg; bg Palette.slate_950; color Palette.slate_100; border ~width:1 ~color:Palette.slate_700 () ]
+                    ~style:Style.[ p 8; rounded_lg; bg deep_canvas; color Palette.slate_100; border ~width:1 ~color:indigo_border () ]
                     [
                       Dom.option ~value:"GET" ~selected:true "GET";
                       Dom.option ~value:"POST" "POST";
@@ -46,7 +49,7 @@ let render _params =
                     ];
                   Dom.select
                     ~id:"qp-api-path"
-                    ~style:Style.[ flex_1; p 8; rounded_lg; bg Palette.slate_950; color Palette.slate_100; border ~width:1 ~color:Palette.slate_700 () ]
+                    ~style:Style.[ flex_1; p 8; rounded_lg; bg deep_canvas; color Palette.slate_100; border ~width:1 ~color:indigo_border () ]
                     [
                       Dom.option ~value:"/sandbox-api/tasks" ~selected:true "/sandbox-api/tasks";
                       Dom.option ~value:"/sandbox-api/health" "/sandbox-api/health";
@@ -66,21 +69,21 @@ let render _params =
                   ~rows:3
                   ~value:{|{"title":"Benchmark Keep-Alive","subsystem":"Http","status":"active","priority":1}|}
                   ~placeholder:"JSON body for POST/PUT..."
-                  ~style:Style.[ p 10; rounded_lg; bg Palette.slate_950; color Palette.slate_100; font_mono; text_xs; border ~width:1 ~color:Palette.slate_700 () ]
+                  ~style:Style.[ p 10; rounded_lg; bg deep_canvas; color Palette.slate_100; font_mono; text_xs; border ~width:1 ~color:indigo_border () ]
                   ();
                 div ~style:Style.[ flex_row; flex_wrap; gap 10 ] [
                   Dom.button
                     ~attrs:[ Dom.attr "type" "button"; Dom.attr "data-qp-send-api" "1"; Dom.attr "data-q-magnetic" "1" ]
-                    ~style:Style.[ px 16; py 9; rounded_lg; bg Palette.sky_400; color Palette.slate_950; border ~width:0 (); bold; text_xs; cursor_pointer ]
+                    ~style:Style.[ px 16; py 9; rounded_lg; bg sea_green_solid; color Palette.slate_950; border ~width:0 (); bold; text_xs; cursor_pointer ]
                     [ text "Send HTTP Request" ];
                   Dom.button
                     ~attrs:[ Dom.attr "type" "button"; Dom.attr "data-qp-reset-db" "1" ]
-                    ~style:Style.[ px 14; py 9; rounded_lg; bg Palette.slate_800; color Palette.amber_400; border ~width:1 ~color:Palette.slate_700 (); bold; text_xs; cursor_pointer ]
+                    ~style:Style.[ px 14; py 9; rounded_lg; bg surface_elev; color Palette.slate_200; border ~width:1 ~color:indigo_border (); bold; text_xs; cursor_pointer ]
                     [ text "Reset Seed Data" ];
                 ];
                 pre
                   ~attrs:[ Dom.attr "data-qp-api-output" "1" ]
-                  ~style:Style.[ p 12; rounded_lg; bg Palette.slate_950; color Palette.emerald_400; text_xs; font_mono; m 0; border ~width:1 ~color:Palette.slate_800 () ]
+                  ~style:Style.[ p 14; rounded_lg; bg deep_canvas; color sea_green; text_xs; font_mono; m 0; flex_1; border ~width:1 ~color:indigo_border () ]
                   [ text "Click 'Send HTTP Request' to test Express-style routing & middleware." ];
               ];
           ];
@@ -99,20 +102,20 @@ let render _params =
                   ~id:"qp-sql-input"
                   ~rows:3
                   ~value:"SELECT id, title, subsystem, status, priority FROM tasks ORDER BY priority ASC;"
-                  ~style:Style.[ p 10; rounded_lg; bg Palette.slate_950; color Palette.slate_100; font_mono; text_xs; border ~width:1 ~color:Palette.slate_700 () ]
+                  ~style:Style.[ p 10; rounded_lg; bg deep_canvas; color Palette.slate_100; font_mono; text_xs; border ~width:1 ~color:indigo_border () ]
                   ();
                 div ~style:Style.[ flex_row; flex_wrap; gap 8 ] [
                   Dom.button
                     ~attrs:[ Dom.attr "type" "button"; Dom.attr "data-qp-run-sql" "1"; Dom.attr "data-q-magnetic" "1" ]
-                    ~style:Style.[ px 16; py 9; rounded_lg; bg Palette.emerald_500; color Palette.slate_950; border ~width:0 (); bold; text_xs; cursor_pointer ]
+                    ~style:Style.[ px 16; py 9; rounded_lg; bg sea_green_solid; color Palette.slate_950; border ~width:0 (); bold; text_xs; cursor_pointer ]
                     [ text "Run SQL Query" ];
                   Dom.button
                     ~attrs:[ Dom.attr "type" "button"; Dom.attr "data-qp-sql-preset" "insert" ]
-                    ~style:Style.[ px 12; py 9; rounded_lg; bg Palette.slate_800; color Palette.slate_200; border ~width:1 ~color:Palette.slate_700 (); text_xs; cursor_pointer ]
+                    ~style:Style.[ px 12; py 9; rounded_lg; bg surface_elev; color Palette.slate_200; border ~width:1 ~color:indigo_border (); text_xs; cursor_pointer ]
                     [ text "Preset: INSERT" ];
                   Dom.button
                     ~attrs:[ Dom.attr "type" "button"; Dom.attr "data-qp-sql-preset" "filter" ]
-                    ~style:Style.[ px 12; py 9; rounded_lg; bg Palette.slate_800; color Palette.slate_200; border ~width:1 ~color:Palette.slate_700 (); text_xs; cursor_pointer ]
+                    ~style:Style.[ px 12; py 9; rounded_lg; bg surface_elev; color Palette.slate_200; border ~width:1 ~color:indigo_border (); text_xs; cursor_pointer ]
                     [ text "Preset: WHERE active" ];
                 ];
                 div ~attrs:[ Dom.attr "data-qp-sql-result" "1" ] [

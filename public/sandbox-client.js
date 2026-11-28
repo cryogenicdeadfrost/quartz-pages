@@ -398,8 +398,9 @@
         const sel = t.getAttribute("data-q-tab-target") === targetId;
         t.setAttribute("aria-selected", sel ? "true" : "false");
         t.setAttribute("tabindex", sel ? "0" : "-1");
-        t.style.backgroundColor = sel ? "#38bdf8" : "#1e293b";
+        t.style.backgroundColor = sel ? "#14b8a6" : "#151b33";
         t.style.color = sel ? "#020617" : "#e2e8f0";
+        t.style.borderColor = sel ? "#2dd4bf" : "#252f52";
       });
       const wrapper = tablist.parentElement;
       if (wrapper) {

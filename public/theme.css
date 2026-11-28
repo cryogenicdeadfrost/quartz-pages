@@ -221,6 +221,7 @@ code, pre, kbd, [data-qp-runtime-pill] {
 
 [data-q-spotlight="1"]:hover {
   box-shadow: var(--qp-shadow-hover);
+  border-color: rgba(45, 212, 191, 0.34);
   transform: translateY(-2px);
 }
 
@@ -229,10 +230,70 @@ code, pre, kbd, [data-qp-runtime-pill] {
 [data-qp-accent-card="indigo"]   { border-top: 2px solid #818cf8; }
 [data-qp-accent-card="violet"]   { border-top: 2px solid #a78bfa; }
 
-/* Ensure equal-height cards push footer/canvas smoothly */
+/* Ensure equal-height cards push footer/canvas/CLI frames cleanly to bottom */
 [data-qp-grid-2] > *, [data-qp-grid-3] > *, [data-qp-bento] > * {
   height: 100%;
   box-sizing: border-box;
+}
+
+.qp-template-cmd {
+  margin-top: auto;
+  padding-top: 4px;
+}
+
+.qp-template-cmd .qp-code-pre {
+  padding: 11px 13px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+/* Crisp Retina-grade 3D Stage with ambient rim glow & flush card bottom alignment */
+.qp-scene3d-stage {
+  margin-top: auto;
+  padding: 10px;
+  border-radius: 12px;
+  background:
+    radial-gradient(ellipse 68% 58% at 50% 52%, rgba(99, 102, 241, 0.16), rgba(45, 212, 191, 0.06) 45%, #070912 78%);
+  border: 1px solid rgba(129, 140, 248, 0.22);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 14px 32px -12px rgba(2, 4, 14, 0.85);
+}
+
+.qp-scene3d-stage canvas {
+  display: block;
+  width: 100% !important;
+  height: auto !important;
+  aspect-ratio: 16 / 9;
+  border-radius: 8px;
+}
+
+/* Connecting horizontal track behind Stepper nodes */
+.qp-stepper-wrap > div {
+  position: relative;
+}
+
+.qp-stepper-wrap > div::before {
+  content: "";
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  top: 50%;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(45, 212, 191, 0.55), rgba(96, 165, 250, 0.45), rgba(129, 140, 248, 0.35));
+  z-index: 0;
+  pointer-events: none;
+}
+
+.qp-stepper-wrap > div > div {
+  position: relative;
+  z-index: 1;
+  background: #101426;
+  padding: 4px 10px 4px 6px;
+  border-radius: 9999px;
+}
+
+/* Balance /backend HTTP output pre cleanly with SQL table card */
+[data-qp-api-output] {
+  min-height: 148px;
 }
 
 [data-qp-tilt="1"] { transform-style: preserve-3d; will-change: transform; }

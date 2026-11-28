@@ -86,18 +86,18 @@ let render _params =
           ~accent:"indigo"
           ~tag:"WEBGL2"
           ~title:"Declarative 3D Scene (WebGL2 Torus)"
-          ~subtitle:"Centered OCaml `Scene3d` AST hydrated to a 60fps PBR shader loop."
+          ~subtitle:"Centered OCaml `Scene3d` AST running a 60fps PBR shader loop."
           [
-            div ~style:Style.[ mt 4 ] [ canvas3d ~width:460 ~height:260 torus_scene ];
+            Dom.div ~class_:"qp-scene3d-stage" [ canvas3d ~width:640 ~height:360 torus_scene ];
           ];
 
         accent_card
           ~accent:"violet"
           ~tag:"WEBGPU"
           ~title:"Declarative 3D Scene (WebGPU Sphere)"
-          ~subtitle:"Native WGSL pipeline with automatic WebGL2 fallback when `navigator.gpu` is absent."
+          ~subtitle:"Native WGSL shader pipeline with automatic WebGL2 fallback."
           [
-            div ~style:Style.[ mt 4 ] [ canvas3d ~width:460 ~height:260 webgpu_scene ];
+            Dom.div ~class_:"qp-scene3d-stage" [ canvas3d ~width:640 ~height:360 webgpu_scene ];
           ];
       ];
 

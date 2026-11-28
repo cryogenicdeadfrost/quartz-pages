@@ -78,13 +78,15 @@ let replicas = use_signal 3
 let throughput = use_memo (fun () -> !~replicas * 4500)
 
 let cluster_card () =
-  card ~title:"Cluster Edge Control Plane"
-    ~subtitle:(Printf.sprintf "Replicas: %d (%d req/s)" !~replicas !~throughput)
-    [
-      btn ~variant:Primary
-        ~on_click:(fun () -> Signal.update replicas (fun n -> n + 1))
-        "+ Scale Replica";
-    ]|};
+  let sub =
+    Printf.sprintf "Replicas: %d (%d req/s)"
+      !~replicas !~throughput
+  in
+  card ~title:"Cluster Edge Control Plane" ~subtitle:sub [
+    btn ~variant:Primary
+      ~on_click:(fun () -> Signal.update replicas succ)
+      "+ Scale Replica";
+  ]|};
       html_output = s1_html;
       tui_output = s1_tui;
       markdown_output = s1_md;
