@@ -6,7 +6,7 @@ open Pages_ui.Site_ui
 
 let render _params =
   let first_snip = List.hd Snippet_catalog.catalog in
-  let accents = [| "cyan"; "emerald"; "violet"; "amber"; "rose"; "cyan" |] in
+  let accents = [| "seagreen"; "blue"; "violet"; "indigo"; "seagreen"; "blue" |] in
   let template_cards =
     List.mapi
       (fun i (t : Scaffolder.template_info) ->
@@ -17,8 +17,8 @@ let render _params =
           ~title:t.title
           ~subtitle:t.description
           [
-            span ~style:Style.[ text_xs; font_mono; color Palette.sky_400 ] [ text ("Stack: " ^ t.stack) ];
-            code_block ~lang:"bash" (Printf.sprintf "dune exec quartz -- create %s ./my-%s" t.id t.id);
+            span ~style:Style.[ text_xs; font_mono; color sea_green ] [ text ("Stack: " ^ t.stack) ];
+            expressive_code ~title:"terminal" ~lang:"bash" (Printf.sprintf "dune exec quartz -- create %s ./my-%s" t.id t.id);
           ])
       Scaffolder.available_templates
   in
@@ -28,7 +28,7 @@ let render _params =
         ~variant:Primary
         ~tag:"PROJECT BUILDERS & CODE STUDIO"
         ~title:"Scaffold in Seconds. Inspect Every Renderer."
-        ~subtitle:"Choose any of the 6 built-in starter templates or browse the multi-renderer snippet catalog loaded cleanly from api/catalog.json to stay well under the 64 kB page budget."
+        ~subtitle:"Choose any of the 6 built-in starter templates or browse the multi-renderer snippet catalog loaded cleanly from `api/catalog.json` to stay well under the 64 kB page budget."
         ();
 
       div
@@ -45,11 +45,12 @@ let render _params =
           div ~style:Style.[ flex_row; flex_wrap; gap 8 ]
             (List.mapi
                (fun i (s : Snippet_catalog.snippet) ->
-                 let bg_c = if i = 0 then Palette.sky_400 else Palette.slate_800 in
+                 let bg_c = if i = 0 then sea_green_solid else surface_elev in
                  let fg_c = if i = 0 then Palette.slate_950 else Palette.slate_200 in
+                 let bdr_c = if i = 0 then sea_green else indigo_border in
                  Dom.button
                    ~attrs:[ Dom.attr "type" "button"; Dom.attr "data-qp-catalog-select" s.id ]
-                   ~style:Style.[ px 12; py 7; rounded_lg; bg bg_c; color fg_c; border ~width:0 (); text_xs; bold; cursor_pointer ]
+                   ~style:Style.[ px 12; py 7; rounded_lg; bg bg_c; color fg_c; border ~width:1 ~color:bdr_c (); text_xs; bold; cursor_pointer ]
                    [ text s.title ])
                Snippet_catalog.catalog);
           div ~attrs:[ Dom.attr "data-qp-catalog-viewer" "1" ] [

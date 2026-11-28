@@ -25,8 +25,8 @@ let render _params =
 
       div ~attrs:[ Dom.attr "data-qp-grid-2" "1" ] ~style:Style.[ grid_cols 2; gap 20 ] [
         accent_card
-          ~accent:"cyan"
-          ~tag:"HTTP + MIDDLEWARE"
+          ~accent:"blue"
+          ~tag:"HTTP + MW"
           ~title:"1. Live HTTP & Middleware Runner"
           ~subtitle:"Toggle guards and fire GET/POST/PUT/DELETE requests (click fast with rate_cop enabled to trigger HTTP 429)."
           [
@@ -86,9 +86,9 @@ let render _params =
           ];
 
         accent_card
-          ~accent:"emerald"
-          ~tag:"SQLITE + INDEXEDDB"
-          ~title:"2. Working SQL Database (`tasks` Table)"
+          ~accent:"seagreen"
+          ~tag:"SQLITE"
+          ~title:"2. Working SQL Database (tasks Table)"
           ~subtitle:"Execute SQL queries persisted across reloads in SQLite WAL or browser storage."
           [
             div
@@ -139,11 +139,11 @@ let render _params =
           div ~attrs:[ Dom.attr "data-qp-grid-2" "1" ] ~style:Style.[ grid_cols 2; gap 16 ] [
             div ~style:Style.[ flex_col; gap 8 ] [
               span ~style:Style.[ text_xs; bold; color Palette.sky_400 ] [ text "SQLite (?) vs PostgreSQL ($1..$n):" ];
-              code_block ~lang:"sql" (Printf.sprintf "-- SQLite / MySQL:\n%s\n\n-- PostgreSQL:\n%s" sqlite_sql pg_sql);
+              expressive_code ~title:"compiled-dialects.sql" ~lang:"sql" (Printf.sprintf "-- SQLite / MySQL:\n%s\n\n-- PostgreSQL:\n%s" sqlite_sql pg_sql);
             ];
             div ~style:Style.[ flex_col; gap 8 ] [
               span ~style:Style.[ text_xs; bold; color Palette.emerald_400 ] [ text "Redis RESP2 Wire Command:" ];
-              code_block ~lang:"text" resp_cmd;
+              expressive_code ~title:"redis-resp2.txt" ~lang:"text" resp_cmd;
             ];
           ];
         ];

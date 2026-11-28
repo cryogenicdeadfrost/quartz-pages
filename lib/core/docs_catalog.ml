@@ -48,8 +48,8 @@ let chapters : doc_chapter list = [
         heading = "One Core, Many Targets";
         anchor = "one-core";
         paragraphs = [
-          "Everything under lib/core/ depends exclusively on the OCaml standard library. Signals, Promises, HTML/CSS compilation, WCAG/APCA contrast math, GADT routing, cryptographic hashing, and SQL query compilation have zero Unix, C, or thread dependencies.";
-          "Target packages under lib/runtime/ plug into abstract module interfaces (Io.CLOCK, Io.STORAGE, Io.PUBSUB, Io.PLUG_TRANSPORT) so switching from local Unix sockets to Cloudflare Workers or static SSG requires no rewrite of views or business logic.";
+          "Everything under `lib/core/` depends exclusively on the OCaml standard library. Signals, Promises, HTML/CSS compilation, WCAG/APCA contrast math, GADT routing, cryptographic hashing, and SQL query compilation have zero Unix, C, or thread dependencies.";
+          "Target packages under `lib/runtime/` plug into abstract module interfaces (`Io.CLOCK`, `Io.STORAGE`, `Io.PUBSUB`, `Io.PLUG_TRANSPORT`) so switching from local Unix sockets to Cloudflare Workers or static SSG requires no rewrite of views or business logic.";
         ];
         code_title = Some "lib/facade/quartz.ml — unified entry point";
         code_lang = "ocaml";
@@ -75,7 +75,7 @@ let page _params =
         callout = Some {
           kind = "tip";
           title = "Zero Lock-In";
-          body = "Opening Quartz gives ergonomic top-level shortcuts while every underlying module (Quartz.Signal, Quartz.Router, Quartz.Sql, Quartz.Api_router) stays directly accessible.";
+          body = "Opening `Quartz` gives ergonomic top-level shortcuts while every underlying module (`Quartz.Signal`, `Quartz.Router`, `Quartz.Sql`, `Quartz.Api_router`) stays directly accessible.";
         };
       };
       {
@@ -133,6 +133,43 @@ cd my-app && opam exec -- dune build @all && opam exec -- dune runtest|};
           body = "Pure OCaml Embedded WAL storage works everywhere with zero external tools. Installing Node.js 22+ unlocks native `node:sqlite`, `pg`, and `Npm_server_plug` workers automatically.";
         };
       };
+      {
+        heading = "Starter Templates & Dev Server Workflow";
+        anchor = "templates-dev";
+        paragraphs = [
+          "Every scaffolded app wires up the same 3-command lifecycle: `serve` for local HTTP/1.1 hot iteration with Vite-style `~proxy` forwarding, `check` for 6-stage static verification, and `export` for minified static deployment.";
+          "Because `quartz.core` builds in sub-second incremental compiles under Dune, you can run full route audits, DOM queries, and SQL migration tests directly inside `dune runtest` without booting a headless browser.";
+        ];
+        code_title = Some "bin/main.ml — minimal full-stack entry point";
+        code_lang = "ocaml";
+        code = Some
+{|open Quartz
+
+let app = App.create ~title:"Acme Control Plane" ~routes:[
+  route ~title:"Home" "/" (fun _ -> h1 [ text "Hello Quartz v4.3.0" ]);
+] ()
+
+let () =
+  match Array.to_list Sys.argv with
+  | _ :: "check" :: _ ->
+    let _report = Vite.run_vite_check ~max_kb:64.0 ~routes:app.routes ~sample_paths:[ "/" ] app in
+    ()
+  | _ :: "export" :: out :: _ ->
+    ignore (Vite.run_vite_build ~out_dir:out ~minify:true [ ("/", App.render_route app "/") ])
+  | _ ->
+    run_browser ~port:3000 app|};
+        api_rows = [
+          { symbol = "minimal-ssg"; signature = "Template"; desc = "Static docs & landing page with <= 64 kB budget checks" };
+          { symbol = "fullstack-saas"; signature = "Template"; desc = "Api_router, SQLite WAL migrations, auth middleware & dashboard UI" };
+          { symbol = "edge-worker"; signature = "Template"; desc = "WinterCG Fetch handler for Cloudflare Workers & Vercel Edge" };
+          { symbol = "tui-cli"; signature = "Template"; desc = "Same component tree rendered directly to ANSI Terminal TUI" };
+        ];
+        callout = Some {
+          kind = "tip";
+          title = "CI Reproducibility";
+          body = "Commit your `dune-project` and pin `quartz` to a tagged release (`#v4.3.0`) in GitHub Actions so builds never drift across branches.";
+        };
+      };
     ];
   };
   {
@@ -183,6 +220,48 @@ let rendered =
           body = "Wrap multi-signal mutations in `batch (fun () -> ...)` so downstream memos and DOM renderers flush once instead of once per write.";
         };
       };
+      {
+        heading = "Glitch-Free Propagation & Untracked Reads";
+        anchor = "glitch-free";
+        paragraphs = [
+          "Unlike Virtual DOM frameworks that re-execute entire component subtrees on every state update, Quartz maintains a topological dependency graph. When `a` feeds both `b` and `c`, and `d` depends on both `b` and `c`, updating `a` inside `batch` computes `d` exactly once with consistent values.";
+          "Use `untrack (fun () -> !~sig)` inside an effect whenever you want to inspect a signal's current value without subscribing the effect to future changes—preventing accidental infinite update loops.";
+        ];
+        code_title = Some "Batching, untrack, and persisted state";
+        code_lang = "ocaml";
+        code = Some
+{|open Quartz
+
+let first_name = use_signal "Ada"
+let last_name = use_signal "Lovelace"
+let full_name = use_memo (fun () -> !~first_name ^ " " ^ !~last_name)
+
+let rename ~first ~last =
+  batch (fun () ->
+    first_name := first;
+    last_name := last)
+
+let audit_count = use_signal 0
+
+let _logger =
+  use_effect (fun () ->
+    let name = !~full_name in
+    (* Read audit_count without re-triggering this effect when it increments *)
+    let n = untrack (fun () -> !~audit_count) in
+    audit_count := n + 1;
+    Printf.printf "[#%d] Renamed to %s\n" (n + 1) name)|};
+        api_rows = [
+          { symbol = "batch"; signature = "(unit -> 'a) -> 'a"; desc = "Coalesces multiple signal writes into a single downstream flush" };
+          { symbol = "untrack"; signature = "(unit -> 'a) -> 'a"; desc = "Reads signals without registering reactive subscriptions" };
+          { symbol = "Signal.update"; signature = "'a t -> ('a -> 'a) -> unit"; desc = "Functional state transition avoiding stale read-modify-write" };
+          { symbol = "Signal.peek"; signature = "'a t -> 'a"; desc = "Shorthand untracked read for event handlers and logging" };
+        ];
+        callout = Some {
+          kind = "tip";
+          title = "Prefer Memos Over Effects for Derived State";
+          body = "Never copy one signal into another inside `use_effect`. Express derived values with `use_memo` so they remain lazy, synchronous, and impossible to desync.";
+        };
+      };
     ];
   };
   {
@@ -196,7 +275,7 @@ let rendered =
         heading = "Deferred Promises & Combinators";
         anchor = "promise-combinators";
         paragraphs = [
-          "Quartz.Promise implements ES2024 `with_resolvers` and ES2025 `try_` alongside `all`, `race`, `any`, and `all_settled`. Binding with `let*` and `let+` gives clean async/await ergonomics.";
+          "`Quartz.Promise` implements ES2024 `with_resolvers` and ES2025 `try_` alongside `all`, `race`, `any`, and `all_settled`. Binding with `let*` and `let+` gives clean async/await ergonomics.";
         ];
         code_title = Some "Async composition with cancellation & LIFO Scope";
         code_lang = "ocaml";
@@ -226,6 +305,40 @@ let () =
           { symbol = "Scope.with_scope / defer"; signature = "ES2026 DisposableStack"; desc = "Guarantees LIFO resource teardown even when exceptions occur" };
         ];
         callout = None;
+      };
+      {
+        heading = "Structured Cancellation & Rate-Limited Input";
+        anchor = "cancellation-patterns";
+        paragraphs = [
+          "Combine `Abort.create_controller`, `Abort.timeout`, and `Timers.debounce` for resilient search-as-you-type pipelines: every new keystroke aborts the previous in-flight `Fetch` call while `Abort.any` caps worst-case latency.";
+          "Whenever a handler allocates temporary files, DB cursors, or timers, wrap the block in `Scope.with_scope`. Registered `Scope.defer` cleanups execute in strict LIFO order even when exceptions unwind the stack.";
+        ];
+        code_title = Some "Debounced fetch with Abort.any timeout guard";
+        code_lang = "ocaml";
+        code = Some
+{|open Quartz
+
+let active_ctrl : Abort.controller option ref = ref None
+
+let search_docs =
+  Timers.debounce ~ms:180 (fun query ->
+    Option.iter (fun c -> Abort.abort ~reason:"superseded" c) !active_ctrl;
+    let ctrl = Abort.create_controller () in
+    active_ctrl := Some ctrl;
+    let deadline = Abort.timeout ~ms:2500 () in
+    let sig_ = Abort.any [ Abort.signal ctrl; deadline ] in
+    let _res = Fetch.get ~abort:sig_ ("https://api.example.com/search?q=" ^ Url.encode_component query) in
+    ())|};
+        api_rows = [
+          { symbol = "Abort.abort"; signature = "?reason:string -> controller -> unit"; desc = "Marks signal aborted and invokes all registered listeners once" };
+          { symbol = "Abort.throw_if_aborted"; signature = "signal -> unit"; desc = "Fast guard inside long loops before committing side effects" };
+          { symbol = "Timers.set_timeout / set_interval"; signature = "~ms:int -> (unit -> unit) -> timer_id"; desc = "Cross-runtime timer handles cleared deterministically by ID" };
+        ];
+        callout = Some {
+          kind = "note";
+          title = "Pure Core Determinism";
+          body = "All Promise combinators and Scope stacks live in `quartz.core` with zero Unix runtime assumptions, so async orchestration tests run synchronously and deterministically.";
+        };
       };
     ];
   };
@@ -278,6 +391,40 @@ let found = query_selector "#search-box" (view [ ("1", "Core") ])|};
           body = "`Dom.query_selector` and `Dom.diagnose` run natively in OCaml tests in under 1 ms, letting you assert DOM structure, ARIA roles, and contrast ratios in `dune runtest`.";
         };
       };
+      {
+        heading = "Multi-Renderer Output: HTML, TUI, Markdown & JSON";
+        anchor = "multi-renderer";
+        paragraphs = [
+          "Every `Quartz.Dom.node` is an immutable algebraic data type, not a mutable browser object. The exact same component function renders to minified HTML5 for SSR/SSG, ANSI box-drawing Terminal UI via `Tui_renderer`, clean Markdown for LLM/agent ingestion (`llms.txt`), or structured Scene JSON.";
+          "Keep domain components pure (`props -> Dom.node`) and push browser-only behavior into progressive `data-*` attributes or `Npm_plug` islands so SSR output stays complete with JavaScript disabled.";
+        ];
+        code_title = Some "Rendering one component across 3 output targets";
+        code_lang = "ocaml";
+        code = Some
+{|open Quartz
+
+let status_banner ~ok ~label =
+  div ~style:Style.[ p 16; rounded_lg; border ~width:1 ~color:Palette.slate_700 () ] [
+    badge ~variant:(if ok then Success else Warning) (if ok then "ONLINE" else "DEGRADED");
+    p [ text label ];
+  ]
+
+let node = status_banner ~ok:true ~label:"All 4 regional shards healthy"
+let html_str = Dom.render_to_string node
+let tui_str  = Tui_renderer.render ~width:60 node
+let md_str   = Markdown_renderer.render node|};
+        api_rows = [
+          { symbol = "Dom.render_to_string"; signature = "Dom.node -> string"; desc = "Emits escaped HTML5 with scoped atomic style classes" };
+          { symbol = "Tui_renderer.render"; signature = "?width:int -> Dom.node -> string"; desc = "Compiles layout boxes and badges into ANSI terminal frames" };
+          { symbol = "Markdown_renderer.render"; signature = "Dom.node -> string"; desc = "Extracts structured Markdown for docs indexing and AI agents" };
+          { symbol = "Dom.raw_html"; signature = "string -> Dom.node"; desc = "Injects pre-sanitized HTML (e.g., syntax highlighter output)" };
+        ];
+        callout = Some {
+          kind = "important";
+          title = "Escape Untrusted Input";
+          body = "`Dom.text` escapes all HTML entities automatically. Reserve `Dom.raw_html` strictly for build-time generated markup or syntax-highlighted tokens you control.";
+        };
+      };
     ];
   };
   {
@@ -314,6 +461,41 @@ let spring_css, settled_ms =
           { symbol = "Style.spring_solve"; signature = "~stiffness ~damping ~mass -> string * int"; desc = "Numerically integrates RK4 spring physics into CSS linear(...)" };
         ];
         callout = None;
+      };
+      {
+        heading = "Design Tokens, Dark Surfaces & RK4 Motion";
+        anchor = "tokens-motion";
+        paragraphs = [
+          "Structure your UI around layered obsidian surfaces (`#090b14` canvas, `#101426` card, `#151b33` elevated pill) separated by crisp `1px` borders rather than heavy drop shadows. Reserve high-chroma accents (Sea-Green `#2dd4bf` for primary actions, Cobalt `#60a5fa` for links, Indigo `#818cf8` and Violet `#a78bfa` for code and highlights) so contrast stays calm and legible.";
+          "`Style.spring_solve` integrates second-order spring physics using 4th-order Runge-Kutta (RK4) at build time and outputs a pure CSS `linear(...)` easing string—giving physical spring motion at 60/120fps with zero runtime JS animation loop.";
+        ];
+        code_title = Some "Validating a full design palette in dune runtest";
+        code_lang = "ocaml";
+        code = Some
+{|open Quartz
+
+let assert_palette_accessible () =
+  let pairs = [
+    ("Primary CTA", `Hex "#020617", `Hex "#14b8a6");
+    ("Body on Card", `Hex "#f1f5f9", `Hex "#101426");
+    ("Muted on Canvas", `Hex "#94a3b8", `Hex "#090b14");
+  ] in
+  List.iter (fun (name, fg, bg) ->
+    let ratio = Contrast.contrast_ratio fg bg in
+    let lc = Float.abs (Contrast.apca_lc ~fg ~bg) in
+    if ratio < 4.5 || lc < 60.0 then
+      failwith (Printf.sprintf "%s failed contrast (%.2f:1, Lc %.1f)" name ratio lc))
+    pairs|};
+        api_rows = [
+          { symbol = "Contrast.passes_aa / passes_aaa"; signature = "color -> color -> bool"; desc = "Checks WCAG 2.1 AA (4.5:1) and AAA (7.0:1) normal text thresholds" };
+          { symbol = "Dom.diagnose"; signature = "Dom.node -> diagnostic list"; desc = "Scans an entire rendered tree for contrast, alt text, and heading order" };
+          { symbol = "Style.oklch"; signature = "float -> float -> float -> color"; desc = "Perceptually uniform OKLCH colors with consistent visual lightness" };
+        ];
+        callout = Some {
+          kind = "important";
+          title = "Avoid overflow-x: hidden on html/body";
+          body = "Use `overflow-x: clip` on root scroll containers. Setting `overflow-x: hidden` creates a scroll container that silently disables `position: sticky` on navbars and doc sidebars.";
+        };
       };
     ];
   };
@@ -356,6 +538,39 @@ let docs_href = Router.href "/docs/routing"|};
           { symbol = "Router.audit_routes"; signature = "route_def list -> string list -> ..."; desc = "Crawls every route to detect dead or broken internal links" };
         ];
         callout = None;
+      };
+      {
+        heading = "Route Guards, Query Deep Links & Link Auditing";
+        anchor = "route-auditing";
+        paragraphs = [
+          "During `quartz check`, `Router.audit_routes` walks every rendered page and verifies that every internal `href` resolves to a declared route. Query strings (`?ch=signals`) are stripped cleanly before route matching while `#hash` anchors target in-page headings.";
+          "When deploying under a GitHub Pages subpath (`/quartz-pages`), emit a matching `404.html` or static route directories (`/docs/index.html`, `/backend/index.html`) so direct browser refreshes return HTTP 200 with zero flash of unstyled content.";
+        ];
+        code_title = Some "Scoped SSR rendering and automated route link audit";
+        code_lang = "ocaml";
+        code = Some
+{|open Quartz
+
+let render_all_pages app paths =
+  List.map (fun path ->
+    Router.with_path path (fun () ->
+      (path, App.render_route app path)))
+    paths
+
+let verify_no_broken_links routes sample_paths =
+  let issues = Router.audit_routes routes sample_paths in
+  if issues <> [] then
+    failwith (Printf.sprintf "Found %d dead internal links" (List.length issues))|};
+        api_rows = [
+          { symbol = "Router.get_base_path"; signature = "unit -> string"; desc = "Returns active normalized subpath prefix (empty string at root)" };
+          { symbol = "Router.navigate"; signature = "string -> unit"; desc = "Updates active route signal with base-path normalization" };
+          { symbol = "Router.query_param"; signature = "string -> string option"; desc = "Reads typed query string parameters on both server and client" };
+        ];
+        callout = Some {
+          kind = "tip";
+          title = "Use ?query Params for Dynamic Chapter Deep Links";
+          body = "Linking to `/docs?ch=api-router` passes `Router.audit_routes` cleanly and allows server or client hydration to select the chapter before scrolling to `#anchors`.";
+        };
       };
     ];
   };
@@ -406,6 +621,41 @@ let () =
           body = "Static files served under `/assets/*` automatically receive `Cache-Control: public, max-age=31536000, immutable` for instant repeat visits.";
         };
       };
+      {
+        heading = "Security Middleware Pipeline & Graceful Shutdown";
+        anchor = "security-pipeline";
+        paragraphs = [
+          "Compose security middleware in outer-to-inner order: `error_handler` at the outermost layer to guarantee JSON error responses, followed by `cors`, `rate_cop` token buckets, `csrf_shield` on state-changing verbs, `bearer_auth` on private namespaces, and `etag_304` on cacheable reads.";
+          "Register database close callbacks via `on_shutdown` and wire container readiness probes via `set_readiness_check` so orchestrators (Fly.io, Kubernetes, Docker) drain active HTTP/1.1 keep-alive connections cleanly before process exit.";
+        ];
+        code_title = Some "Hardened production middleware stack & readiness probe";
+        code_lang = "ocaml";
+        code = Some
+{|open Quartz
+
+let admin_api = Api_router.create ()
+
+let () =
+  Api_router.use admin_api (Middleware.error_handler ~include_trace:false ());
+  Api_router.use admin_api (Middleware.cors ~origins:[ "https://app.example.com" ] ());
+  Api_router.use admin_api (Middleware.rate_cop ~max_requests:60 ~window_sec:60 ());
+  Api_router.use admin_api (Middleware.bearer_auth ~validate:(fun tok -> tok = Env.require "ADMIN_TOKEN") ());
+  Api_router.get admin_api "/metrics" (fun _ _ ->
+    Middleware.json_res (Json.obj [ ("status", Json.string "ok"); ("uptime_s", Json.int 420) ]));
+  set_readiness_check (fun () -> Ok "db_connected");
+  mount_router ~prefix:"/api/admin" admin_api|};
+        api_rows = [
+          { symbol = "Middleware.cors"; signature = "?origins -> unit -> Middleware.t"; desc = "Handles preflight OPTIONS and Access-Control-Allow-* headers" };
+          { symbol = "Middleware.rate_cop"; signature = "~max_requests ~window_sec -> Middleware.t"; desc = "Per-IP sliding window limiter emitting HTTP 429 + Retry-After" };
+          { symbol = "Middleware.csrf_shield"; signature = "unit -> Middleware.t"; desc = "Double-submit / header verification guarding POST/PUT/DELETE" };
+          { symbol = "Middleware.etag_304"; signature = "unit -> Middleware.t"; desc = "Computes strong ETag hashes and short-circuits with 304 Not Modified" };
+        ];
+        callout = Some {
+          kind = "important";
+          title = "Keep Secrets Out of Error Traces";
+          body = "Always set `~include_trace:false` in production `Middleware.error_handler` so internal file paths and SQL snippets are logged server-side without leaking to clients.";
+        };
+      };
     ];
   };
   {
@@ -448,6 +698,38 @@ let active () =
           { symbol = "Db_driver.Embedded_wal"; signature = "string -> backend"; desc = "Zero-dependency crash-safe pure OCaml WAL relational engine" };
         ];
         callout = None;
+      };
+      {
+        heading = "Choosing the Right Storage Backend";
+        anchor = "storage-backends";
+        paragraphs = [
+          "Because every driver accepts the exact same `Sql.query` values, you can prototype locally with zero-dependency `Embedded_wal`, run single-node production on `Node_sqlite` with WAL concurrency, and scale horizontally to `Postgres_node` (Neon/Supabase) or `Libsql_http` (Turso/D1) by changing a single `Db_driver.connect` line.";
+          "For caching, distributed rate limits, and pub/sub queues, `Db_driver.encode_resp_command` frames Redis RESP2 commands directly in pure OCaml without C client libraries.";
+        ];
+        code_title = Some "Environment-driven backend selection with safe fallback";
+        code_lang = "ocaml";
+        code = Some
+{|open Quartz
+
+let open_database () =
+  match Env.get "DATABASE_URL" with
+  | Some url when String.starts_with ~prefix:"postgres://" url ->
+    Db_driver.connect (Db_driver.Postgres_node url)
+  | Some url when String.starts_with ~prefix:"libsql://" url ->
+    let token = Env.require "TURSO_AUTH_TOKEN" in
+    Db_driver.connect (Db_driver.Libsql_http { url; auth_token = token })
+  | _ ->
+    Db_driver.connect (Db_driver.Embedded_wal "data/local.wal")|};
+        api_rows = [
+          { symbol = "Db_driver.migrate"; signature = "db -> (int * string * string) list -> result"; desc = "Applies numbered schema migrations once in transactional order" };
+          { symbol = "Db_driver.exec / query"; signature = "db -> Sql.query -> result"; desc = "Executes parameterized DML or returns typed row maps" };
+          { symbol = "Db_driver.encode_resp_command"; signature = "string list -> string"; desc = "Encodes Redis RESP2 bulk-string arrays cleanly in pure OCaml" };
+        ];
+        callout = Some {
+          kind = "tip";
+          title = "Never Interpolate SQL Strings";
+          body = "Always bind user inputs through `Sql.Text`, `Sql.Int`, `Sql.Float`, or `Sql.Bool` in `Sql.q`. Compilation guarantees placeholder counts match parameter lists before execution.";
+        };
       };
     ];
   };
@@ -495,6 +777,41 @@ let () =
         ];
         callout = None;
       };
+      {
+        heading = "Set Algebra, Typed EventEmitters & Path Safety";
+        anchor = "set-emitter-path";
+        paragraphs = [
+          "Beyond URL and Temporal primitives, `quartz.core` ships ES2025 `Set_ops` (`union`, `intersection`, `difference`, `is_subset_of`), `Regex_util.escape` for safe dynamic search patterns, a typed `Emitter` for decoupled domain events, and POSIX/normalized `Path` utilities (`join`, `normalize`, `extname`) that prevent directory traversal bugs.";
+          "Combine `Env.load ()` with `Env.require` during application boot so missing production secrets fail fast at startup instead of crashing mid-request.";
+        ];
+        code_title = Some "Set_ops, Regex_util.escape, Emitter & Env isolation";
+        code_lang = "ocaml";
+        code = Some
+{|open Quartz
+
+let required_scopes = [ "read"; "write"; "deploy" ]
+let user_scopes = [ "read"; "deploy" ]
+let missing = Set_ops.difference required_scopes user_scopes
+
+let safe_pattern = Regex_util.escape "v4.3.0 (stable)"
+
+let bus : string Emitter.t = Emitter.create ()
+let _off = Emitter.on bus (fun msg -> Printf.printf "Event: %s\n" msg)
+let () = Emitter.emit bus ("Missing scopes: " ^ String.concat ", " missing)
+
+(* Only PUBLIC_ / QUARTZ_PUBLIC_ / VITE_ keys are exposed to client HTML *)
+let client_safe_env = Env.public_vars ()|};
+        api_rows = [
+          { symbol = "Emitter.create / on / once / emit"; signature = "Typed pub/sub bus"; desc = "Decouples domain notifications with explicit unsubscribe handles" };
+          { symbol = "Path.join / normalize / basename"; signature = "Safe path manipulation"; desc = "Resolves relative segments cleanly across static asset pipelines" };
+          { symbol = "Env.int / bool / require"; signature = "Typed config accessors"; desc = "Parses numeric/boolean flags with explicit defaults or startup errors" };
+        ];
+        callout = Some {
+          kind = "important";
+          title = "Secret Hygiene with Env.public_vars";
+          body = "Never serialize `Unix.environment ()` into SSR state. Always pass `Env.public_vars ()` to client templates so `DATABASE_URL` and signing keys stay strictly server-side.";
+        };
+      };
     ];
   };
   {
@@ -532,6 +849,36 @@ let sha256_via_node input =
           { symbol = "Import_html.convert_html_to_ocaml"; signature = "string -> string"; desc = "Translates HTML + Tailwind classes into Quartz.Dom expressions" };
         ];
         callout = None;
+      };
+      {
+        heading = "Translating Existing HTML & TypeScript Definitions";
+        anchor = "html-dts-migration";
+        paragraphs = [
+          "Migrating an existing Tailwind landing page or integrating a typed npm SDK does not require manual boilerplate. `Import_html.convert_html_to_ocaml` maps HTML tags and Tailwind utility classes directly into `Quartz.Dom` and `Quartz.Style` expressions.";
+          "`Import_dts.generate_ocaml_plug` parses exported function signatures from `.d.ts` files and emits ready-to-compile OCaml wrapper modules backed by `Npm_plug` or `Npm_server_plug`.";
+        ];
+        code_title = Some "Generating OCaml modules from HTML and .d.ts inputs";
+        code_lang = "ocaml";
+        code = Some
+{code|open Quartz
+
+let ocaml_view =
+  Import_html.convert_html_to_ocaml
+    {|<div class="p-6 rounded-xl bg-slate-900"><h2 class="text-xl font-bold">Metrics</h2></div>|}
+
+let stripe_bindings =
+  Import_dts.generate_ocaml_plug ~pkg:"stripe"
+    "export function createCheckout(priceId: string, qty: number): string;"|code};
+        api_rows = [
+          { symbol = "Npm_plug.fallback"; signature = "Dom.node list"; desc = "Server-rendered placeholder shown immediately before ESM hydration" };
+          { symbol = "Npm_server_plug.call"; signature = "~pkg ~fn ~args_json -> result"; desc = "Invokes installed Node/Bun packages without spawning per-request processes" };
+          { symbol = "quartz import-html / import-dts"; signature = "CLI codegen"; desc = "Batch-converts templates and TypeScript declarations from the terminal" };
+        ];
+        callout = Some {
+          kind = "tip";
+          title = "Zero-Flicker SSR Fallbacks";
+          body = "Always pass `~fallback` to `Npm_plug.component` so static crawlers, slow connections, and `quartz check` contrast audits see meaningful content before client ESM executes.";
+        };
       };
     ];
   };
@@ -571,6 +918,43 @@ opam exec -- dune exec quartz -- deploy docker .|};
           kind = "tip";
           title = "Keep Pages Fast";
           body = "Use `~max_kb:64.0` (the default) in CI so page bloat is caught early and heavy catalogs stay cleanly split into lazy JSON endpoints.";
+        };
+      };
+      {
+        heading = "The 6-Stage Quality Gate & Asset Fingerprinting";
+        anchor = "quality-gate";
+        paragraphs = [
+          "`Vite.run_vite_check` executes 6 automated verification stages before deployment: (1) route resolution and dead internal link crawl, (2) strict per-route HTML/CSS byte budget enforcement (`<= 64 kB`), (3) WCAG 2.1 contrast ratio verification, (4) APCA perceptual lightness audit, (5) ARIA landmark/label checks, and (6) loopback HTTP health probe.";
+          "When building for production, `Vite.Asset_manifest.fingerprint_public_dir` hashes static CSS/JS files into content-addressed URLs (`assets/theme.<hash>.css`) and writes `build-manifest.json` so CDN caches never serve stale bundles after a release.";
+        ];
+        code_title = Some ".github/workflows/pages.yml — automated check + deploy";
+        code_lang = "yaml";
+        code = Some
+{|name: Deploy Quartz Static Site
+on:
+  push:
+    branches: [ main ]
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ocaml/setup-ocaml@v3
+        with:
+          ocaml-compiler: 5.2.x
+      - run: opam pin add quartz git+https://github.com/cryogenicdeadfrost/quartz.git#v4.3.0 -y
+      - run: opam exec -- dune build @all && opam exec -- dune runtest
+      - run: opam exec -- dune exec quartz_pages -- check
+      - run: opam exec -- dune exec quartz_pages -- export dist_site --base-path /quartz-pages|};
+        api_rows = [
+          { symbol = "Vite.minify_css / minify_js"; signature = "string -> string"; desc = "Pure OCaml minifiers stripping comments and redundant whitespace safely" };
+          { symbol = "build-manifest.json"; signature = "Export artifact"; desc = "Maps original asset paths to content-hashed URLs and route sizes" };
+          { symbol = "llms.txt & sitemap.xml"; signature = "Discovery artifacts"; desc = "Auto-generated machine-readable index for search engines and AI agents" };
+        ];
+        callout = Some {
+          kind = "note";
+          title = "Zero-Downtime GitHub Pages";
+          body = "Always emit `.nojekyll` and `404.html` alongside `index.html` inside every exported route directory so Jekyll never strips hashed assets or underscores.";
         };
       };
     ];

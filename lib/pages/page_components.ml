@@ -86,7 +86,7 @@ let render _params =
 
       accent_card
         ~accent:"violet"
-        ~tag:"COMPUTED LIVE BY QUARTZ.CONTRAST"
+        ~tag:"CONTRAST"
         ~title:"Locked Palette Swatches (Violet · Blue · Indigo · Sea-Green)"
         ~subtitle:"Click any swatch to copy its color token and fire an aria-live toast. Contrast ratios and APCA Lc are computed in OCaml."
         [
@@ -157,28 +157,32 @@ let render _params =
 
           accent_card
             ~accent:"violet"
-            ~tag:"QUARTZ v4.3.0 PRIMITIVES"
+            ~tag:"v4.3.0"
             ~title:"Error Boundary, Lazy Load & Draggable Physics"
-            ~subtitle:"Live demonstrations of Dom.error_boundary, Dom.lazy_load, and pointer drag-and-drop."
+            ~subtitle:"Live demonstrations of `Dom.error_boundary`, `Dom.lazy_load`, and pointer drag-and-drop."
             [
               crash_isolated;
               lazy_demo;
               div
                 ~attrs:[ Dom.attr "data-q-draggable" "1" ]
                 ~style:Style.[ p 14; rounded_lg; bg Palette.indigo_600; color Palette.white; bold; text_xs; cursor_pointer; text_center ]
-                [ text "Drag Me Around ([data-q-draggable='1'])" ];
+                [ text "Drag Physics Card" ];
             ];
         ];
 
       accent_card
-        ~accent:"emerald"
-        ~tag:"DATA & PROGRESS"
+        ~accent:"seagreen"
+        ~tag:"DATA + STEPS"
         ~title:"Stepper, Progress Meters, Data Table & Release Timeline"
         ~subtitle:"High-contrast data presentation components built purely in OCaml."
         [
-          stepper ~current_step:3 [ "Pure Core"; "WAI-ARIA"; "SQL + Plugs"; "v4.3.0 Launch" ];
-          progress_bar ~label:"Page Budget Compliance (<= 64 kB)" ~pct:100.0 ~color:Palette.emerald_400 ();
-          progress_bar ~label:"WCAG 2.1 AA + APCA Score" ~pct:100.0 ~color:Palette.sky_400 ();
+          div ~style:Style.[ pb 10; border_b ~width:1 ~color:indigo_border () ] [
+            stepper ~current_step:3 [ "Pure Core"; "WAI-ARIA"; "SQL + Plugs"; "v4.3.0" ];
+          ];
+          div ~style:Style.[ flex_col; gap 12; py 6 ] [
+            progress_bar ~label:"Page Budget Compliance (<= 64 kB)" ~pct:100.0 ~color:sea_green_solid ();
+            progress_bar ~label:"WCAG 2.1 AA + APCA Score" ~pct:100.0 ~color:cobalt_blue ();
+          ];
           data_table
             ~columns:[
               ("Module", fun (m, _, _, _) -> text m);

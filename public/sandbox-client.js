@@ -107,6 +107,61 @@
     return null;
   }
 
+  function renderRichProseHtml(str) {
+    const parts = String(str || "").split("`");
+    return parts.map((seg, i) =>
+      (i % 2 === 1 && seg) ? `<code class="qp-inline-code">${escapeHtml(seg)}</code>` : escapeHtml(seg)
+    ).join("");
+  }
+
+  function highlightClientCode(lang, src) {
+    const s = String(src || "");
+    if (!["ocaml", "bash", "sql", "css", "json"].includes(lang)) return escapeHtml(s);
+    const ocamlKw = new Set(["open","let","in","fun","function","match","with","if","then","else","type","module","struct","end","rec","and","true","false","try","ignore","val"]);
+    const sqlKw = new Set(["SELECT","FROM","WHERE","ORDER","BY","INSERT","INTO","VALUES","CREATE","TABLE","IF","NOT","EXISTS","UPDATE","SET","DELETE","PRIMARY","KEY","INTEGER","TEXT","NULL","ASC","DESC"]);
+    const bashKw = new Set(["opam","dune","exec","pin","add","create","check","export","serve","deploy","cd"]);
+    let out = "", i = 0;
+    while (i < s.length) {
+      const c = s[i];
+      if (lang === "ocaml" && c === "(" && s[i + 1] === "*") {
+        const end = s.indexOf("*)", i + 2);
+        const stop = end < 0 ? s.length : end + 2;
+        out += `<span class="qp-tok-cmt">${escapeHtml(s.slice(i, stop))}</span>`;
+        i = stop;
+      } else if ((lang === "bash" && c === "#") || (lang === "sql" && c === "-" && s[i + 1] === "-")) {
+        const nl = s.indexOf("\n", i);
+        const stop = nl < 0 ? s.length : nl;
+        out += `<span class="qp-tok-cmt">${escapeHtml(s.slice(i, stop))}</span>`;
+        i = stop;
+      } else if (c === '"') {
+        let j = i + 1;
+        while (j < s.length && s[j] !== '"') { j += s[j] === "\\" ? 2 : 1; }
+        const stop = Math.min(s.length, j + 1);
+        out += `<span class="qp-tok-str">${escapeHtml(s.slice(i, stop))}</span>`;
+        i = stop;
+      } else if (/[A-Za-z_]/.test(c)) {
+        let j = i;
+        while (j < s.length && /[A-Za-z0-9_']/.test(s[j])) j++;
+        const tok = s.slice(i, j);
+        if (lang === "ocaml" && ocamlKw.has(tok)) out += `<span class="qp-tok-kw">${escapeHtml(tok)}</span>`;
+        else if (lang === "ocaml" && /^[A-Z]/.test(tok)) out += `<span class="qp-tok-mod">${escapeHtml(tok)}</span>`;
+        else if (lang === "sql" && sqlKw.has(tok.toUpperCase())) out += `<span class="qp-tok-kw">${escapeHtml(tok)}</span>`;
+        else if (lang === "bash" && bashKw.has(tok)) out += `<span class="qp-tok-mod">${escapeHtml(tok)}</span>`;
+        else out += escapeHtml(tok);
+        i = j;
+      } else if (/[0-9]/.test(c)) {
+        let j = i;
+        while (j < s.length && /[0-9._]/.test(s[j])) j++;
+        out += `<span class="qp-tok-num">${escapeHtml(s.slice(i, j))}</span>`;
+        i = j;
+      } else {
+        out += escapeHtml(c);
+        i++;
+      }
+    }
+    return out;
+  }
+
   function renderDocChapter(chapters, chId, pushHash) {
     const bodyEl = document.querySelector("[data-qp-doc-body]");
     const tocEl = document.querySelector("[data-qp-doc-toc]");
@@ -123,24 +178,24 @@
     });
 
     const secHtml = ch.sections.map((s) => {
-      const paras = (s.paragraphs || []).map((p) => `<p>${escapeHtml(p)}</p>`).join("");
+      const paras = (s.paragraphs || []).map((p) => `<p>${renderRichProseHtml(p)}</p>`).join("");
       const codeHtml = s.code
-        ? `<div style="display:flex;flex-direction:column;gap:8px;margin:14px 0"><div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:12px;font-family:var(--qp-font-mono);color:#94a3b8">${escapeHtml(s.codeTitle || s.codeLang)}</span><button type="button" data-qp-copy="${escapeHtml(s.code)}" style="padding:4px 10px;border-radius:6px;background:#151b33;color:#2dd4bf;border:1px solid #242c4c;font-size:11px;font-weight:700;cursor:pointer">Copy</button></div><pre style="padding:14px;margin:0;border-radius:10px;background:#090b14;border:1px solid #242c4c;color:#e2e8f0;font-size:12.5px;overflow-x:auto"><code>${escapeHtml(s.code)}</code></pre></div>`
+        ? `<div class="qp-code-frame" style="margin:14px 0"><div class="qp-code-header"><span style="font-size:12px;font-family:var(--qp-font-mono);color:#cbd5e1">${escapeHtml(s.codeTitle || (s.codeLang || "text").toUpperCase())}</span><div style="display:flex;align-items:center;gap:8px"><span style="font-size:12px;font-family:var(--qp-font-mono);color:#94a3b8">${escapeHtml(s.codeLang || "text")}</span><button type="button" data-qp-copy="${escapeHtml(s.code)}" style="padding:4px 10px;border-radius:6px;background:#101426;color:#2dd4bf;border:1px solid #242c4c;font-size:11px;font-weight:700;cursor:pointer">Copy</button></div></div><pre class="qp-code-pre"><code>${highlightClientCode(s.codeLang || "text", s.code)}</code></pre></div>`
         : "";
       const apiHtml = (s.apiRows && s.apiRows.length)
-        ? `<table class="qp-api-table"><thead><tr><th>API / Module</th><th>Signature / Kind</th><th>Description</th></tr></thead><tbody>${s.apiRows.map((r) => `<tr><td class="qp-api-sym">${escapeHtml(r.symbol)}</td><td class="qp-api-sig">${escapeHtml(r.signature)}</td><td>${escapeHtml(r.desc)}</td></tr>`).join("")}</tbody></table>`
+        ? `<table class="qp-api-table"><thead><tr><th>API / Module</th><th>Signature / Kind</th><th>Description</th></tr></thead><tbody>${s.apiRows.map((r) => `<tr><td class="qp-api-sym">${escapeHtml(r.symbol)}</td><td class="qp-api-sig">${escapeHtml(r.signature)}</td><td>${renderRichProseHtml(r.desc)}</td></tr>`).join("")}</tbody></table>`
         : "";
       const coColor = s.callout ? (s.callout.kind === "tip" ? "#2dd4bf" : s.callout.kind === "important" ? "#a78bfa" : "#60a5fa") : "#60a5fa";
       const coHtml = s.callout
-        ? `<div class="qp-callout qp-callout-${escapeHtml(s.callout.kind)}"><div style="font-size:11px;font-weight:700;color:${coColor};margin-bottom:4px">${escapeHtml(s.callout.kind.toUpperCase() + " · " + s.callout.title)}</div><p style="margin:0;font-size:13.5px;color:#e2e8f0">${escapeHtml(s.callout.body)}</p></div>`
+        ? `<div class="qp-callout qp-callout-${escapeHtml(s.callout.kind)}"><div style="font-size:11px;font-weight:700;color:${coColor};margin-bottom:6px">${escapeHtml(s.callout.kind.toUpperCase() + " · " + s.callout.title)}</div><p style="margin:0;font-size:14px;color:#e2e8f0">${renderRichProseHtml(s.callout.body)}</p></div>`
         : "";
-      return `<section id="${escapeHtml(s.anchor)}" style="display:flex;flex-direction:column;gap:8px;margin-top:28px"><h2 style="font-size:22px;font-weight:700;color:#f8fafc;margin:0 0 8px 0;padding-bottom:8px;border-bottom:1px solid #242c4c">${escapeHtml(s.heading)}</h2>${paras}${codeHtml}${apiHtml}${coHtml}</section>`;
+      return `<section id="${escapeHtml(s.anchor)}" style="display:flex;flex-direction:column;gap:8px;margin-top:32px"><h2 style="font-size:24px;font-weight:700;color:#f8fafc;margin:0 0 8px 0;padding-bottom:8px;border-bottom:1px solid #242c4c">${escapeHtml(s.heading)}</h2>${paras}${codeHtml}${apiHtml}${coHtml}</section>`;
     }).join("");
 
     const navFoot = `<div style="display:flex;justify-content:space-between;gap:12px;margin-top:36px;padding-top:20px;border-top:1px solid #242c4c">${prev ? `<button type="button" data-qp-doc-nav="${escapeHtml(prev.id)}" style="padding:10px 14px;border-radius:8px;background:#101426;color:#cbd5e1;border:1px solid #242c4c;font-size:13px;font-weight:600;cursor:pointer"><- ${escapeHtml(prev.title)}</button>` : "<span></span>"}${next ? `<button type="button" data-qp-doc-nav="${escapeHtml(next.id)}" style="padding:10px 14px;border-radius:8px;background:#101426;color:#2dd4bf;border:1px solid #242c4c;font-size:13px;font-weight:600;cursor:pointer">Next: ${escapeHtml(next.title)} -></button>` : ""}</div>`;
 
     withTransition(() => {
-      bodyEl.innerHTML = `<div style="display:flex;align-items:center;gap:10px;margin-bottom:10px"><span style="display:inline-block;padding:2px 10px;border-radius:9999px;font-size:12px;font-weight:600;color:#2dd4bf;background:rgba(45,212,191,0.12);border:1px solid #14b8a6">${escapeHtml(ch.badge)}</span><span style="font-size:12px;font-family:var(--qp-font-mono);color:#94a3b8">${escapeHtml(ch.category)}</span></div><h1 style="font-size:clamp(1.9rem,3vw,2.6rem);font-weight:700;color:#f8fafc;margin:0 0 12px 0">${escapeHtml(ch.title)}</h1><p style="font-size:16px;color:#cbd5e1;margin:0">${escapeHtml(ch.lead)}</p>${secHtml}${navFoot}`;
+      bodyEl.innerHTML = `<div style="display:flex;align-items:center;gap:10px;margin-bottom:10px"><span style="display:inline-block;padding:2px 10px;border-radius:9999px;font-size:12px;font-weight:600;color:#2dd4bf;background:rgba(45,212,191,0.12);border:1px solid #14b8a6">${escapeHtml(ch.badge)}</span><span style="font-size:12px;font-family:var(--qp-font-mono);color:#94a3b8">${escapeHtml(ch.category)}</span></div><h1 style="font-size:clamp(1.9rem,3vw,2.6rem);font-weight:700;color:#f8fafc;margin:0 0 14px 0">${escapeHtml(ch.title)}</h1><p style="font-size:16px;color:#cbd5e1;margin:0">${renderRichProseHtml(ch.lead)}</p>${secHtml}${navFoot}`;
       if (tocEl) {
         tocEl.innerHTML = ch.sections.map((s) => `<a href="#${escapeHtml(s.anchor)}" style="font-size:12px;color:#cbd5e1;text-decoration:none">${escapeHtml(s.heading)}</a>`).join("");
       }
@@ -250,13 +305,13 @@
       ["scene", "Scene JSON", "json", item.jsonScene]
     ];
     const btns = tabs.map(([id, lbl], i) =>
-      `<button type="button" data-qp-tab-btn="${id}" data-qp-tab-group="${gid}" aria-pressed="${i === 0}" style="padding:7px 14px;border-radius:8px;background:${i === 0 ? "#38bdf8" : "#1e293b"};color:${i === 0 ? "#020617" : "#e2e8f0"};border:0;font-size:12px;font-weight:700;cursor:pointer">${lbl}</button>`
+      `<button type="button" data-qp-tab-btn="${id}" data-qp-tab-group="${gid}" aria-pressed="${i === 0}" style="padding:7px 14px;border-radius:8px;background:${i === 0 ? "#14b8a6" : "#151b33"};color:${i === 0 ? "#020617" : "#e2e8f0"};border:1px solid ${i === 0 ? "#2dd4bf" : "#252f52"};font-size:12px;font-weight:700;cursor:pointer">${lbl}</button>`
     ).join("");
-    const panes = tabs.map(([id, _, lang, code], i) =>
-      `<div data-qp-tab-pane="${id}" data-qp-tab-group="${gid}" style="${i === 0 ? "" : "display:none"}"><pre style="padding:14px;margin:0;border-radius:10px;background:#020617;border:1px solid #1e293b;color:#e2e8f0;font-size:12px;overflow-x:auto"><code>${escapeHtml(code)}</code></pre></div>`
+    const panes = tabs.map(([id, lbl, lang, code], i) =>
+      `<div data-qp-tab-pane="${id}" data-qp-tab-group="${gid}" style="${i === 0 ? "" : "display:none"}"><div class="qp-code-frame"><div class="qp-code-header"><span style="font-size:12px;font-family:var(--qp-font-mono);color:#cbd5e1">${escapeHtml(lbl)}</span><div style="display:flex;align-items:center;gap:8px"><span style="font-size:11px;font-family:var(--qp-font-mono);color:#94a3b8">${escapeHtml(lang)}</span><button type="button" data-qp-copy="${escapeHtml(code)}" style="padding:4px 10px;border-radius:6px;background:#101426;color:#2dd4bf;border:1px solid #252f52;font-size:11px;font-weight:700;cursor:pointer">Copy</button></div></div><pre class="qp-code-pre"><code>${highlightClientCode(lang, code)}</code></pre></div></div>`
     ).join("");
     withTransition(() => {
-      viewer.innerHTML = `<div style="display:flex;flex-direction:column;gap:14px;padding:20px;border-radius:12px;background:#0f172a;border:1px solid #1e293b"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><strong style="font-size:16px;color:#f8fafc">${escapeHtml(item.title)}</strong><span style="font-size:12px;color:#38bdf8">${escapeHtml(item.category)}</span></div><p style="margin:0;font-size:14px;color:#cbd5e1">${escapeHtml(item.summary)}</p><div style="display:flex;flex-wrap:wrap;gap:8px">${btns}</div>${panes}</div>`;
+      viewer.innerHTML = `<div style="display:flex;flex-direction:column;gap:14px;padding:20px;border-radius:12px;background:#101426;border:1px solid #252f52"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><strong style="font-size:16px;color:#f8fafc">${escapeHtml(item.title)}</strong><span style="font-size:12px;color:#2dd4bf">${escapeHtml(item.category)}</span></div><p style="margin:0;font-size:14px;color:#cbd5e1">${renderRichProseHtml(item.summary)}</p><div style="display:flex;flex-wrap:wrap;gap:8px">${btns}</div>${panes}</div>`;
     });
   }
 
@@ -292,8 +347,9 @@
       const sid = catBtn.getAttribute("data-qp-catalog-select");
       document.querySelectorAll("[data-qp-catalog-select]").forEach((b) => {
         const active = b === catBtn;
-        b.style.backgroundColor = active ? "#38bdf8" : "#1e293b";
+        b.style.backgroundColor = active ? "#14b8a6" : "#151b33";
         b.style.color = active ? "#020617" : "#e2e8f0";
+        b.style.borderColor = active ? "#2dd4bf" : "#252f52";
       });
       try {
         if (!catalogCache) {

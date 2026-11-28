@@ -96,13 +96,13 @@ export function verifySignature(payload: string, sig: string): boolean;|}
       div ~attrs:[ Dom.attr "data-qp-grid-2" "1" ] ~style:Style.[ grid_cols 2; gap 20 ] [
         accent_card
           ~accent:"violet"
-          ~tag:"ESM.SH ISLAND"
-          ~title:"3. Client ESM Widget (`Quartz.Npm_plug`)"
+          ~tag:"ESM ISLAND"
+          ~title:"3. Client ESM Widget (Quartz.Npm_plug)"
           ~subtitle:"Mounted declaratively from esm.sh with zero local node_modules."
           [
             div ~style:Style.[ flex_col; gap 12 ] [
               confetti_plug;
-              code_block ~lang:"ocaml"
+              expressive_code ~title:"confetti.ml" ~lang:"ocaml"
 {|Npm_plug.component ~pkg:"canvas-confetti" ~version:"1.9.3"
   ~export_name:"default" ~framework:`Vanilla
   ~props:[ ("particleCount", Json.int 65) ] ()|};
@@ -110,9 +110,9 @@ export function verifySignature(payload: string, sig: string): boolean;|}
           ];
 
         accent_card
-          ~accent:"amber"
+          ~accent:"blue"
           ~tag:"NDJSON WORKER"
-          ~title:"4. Server Node Worker (`Npm_server_plug`)"
+          ~title:"4. Server Node Worker (Npm_server_plug)"
           ~subtitle:"Runs Node crypto.createHash('sha256') via /sandbox-api/node-plug or WebCrypto on static Pages."
           [
             div ~style:Style.[ flex_col; gap 12 ] [
@@ -136,9 +136,9 @@ export function verifySignature(payload: string, sig: string): boolean;|}
       ];
 
       accent_card
-        ~accent:"rose"
+        ~accent:"indigo"
         ~tag:"DEPLOY EMITTERS"
-        ~title:"Multi-Cloud Deploy Targets (`quartz deploy <target>`)"
+        ~title:"Multi-Cloud Deploy Targets (quartz deploy)"
         ~subtitle:"One OCaml codebase emits configs across GitHub Pages, Cloudflare Workers, Vercel v3, Docker/Fly, and MirageOS 4."
         [
           Dom.div ~attrs:[ Dom.attr "data-qp-tabs-root" gid ] ~style:Style.[ flex_col; gap 14 ] [
