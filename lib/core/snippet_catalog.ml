@@ -82,7 +82,8 @@ let cluster_card () =
     Printf.sprintf "Replicas: %d (%d req/s)"
       !~replicas !~throughput
   in
-  card ~title:"Cluster Edge Control Plane" ~subtitle:sub [
+  card ~title:"Cluster Edge Control Plane"
+    ~subtitle:sub [
     btn ~variant:Primary
       ~on_click:(fun () -> Signal.update replicas succ)
       "+ Scale Replica";
