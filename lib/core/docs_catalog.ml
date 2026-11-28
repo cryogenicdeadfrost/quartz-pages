@@ -117,7 +117,7 @@ let page _params =
         code_title = Some "Terminal";
         code_lang = "bash";
         code = Some
-{|opam pin add quartz git+https://github.com/cryogenicdeadfrost/quartz.git#v4.3.0 -y
+{|opam pin add quartz git+https://github.com/cryogenicdeadfrost/quartz.git#v4.4.0 -y
 opam exec -- dune exec quartz -- templates
 opam exec -- dune exec quartz -- create fullstack-saas ./my-app
 cd my-app && opam exec -- dune build @all && opam exec -- dune runtest|};
@@ -1034,6 +1034,87 @@ let handle_tcp_frame app raw_bytes =
           kind = "important";
           title = "One Codebase, Zero Rewrites";
           body = "Because `quartz.core` never imports `Unix` or `Threads`, the exact same OCaml views, Signals, SQL compiler, and middleware run unmodified on native sockets, `FROM scratch` containers, and MirageOS Solo5 TinyVMs.";
+        };
+      };
+    ];
+  };
+  {
+    id = "auth-desktop-mobile";
+    category = "Tooling & Deployment";
+    title = "Auth, Native Desktop & Mobile Apps";
+    badge_txt = "v4.4.0";
+    lead = "Ship pure-OCaml PBKDF2/JWT/PKCE authentication alongside zero-Electron native desktop apps (Windows/macOS/Linux) and offline-first mobile PWAs or Capacitor Android/iOS bundles.";
+    sections = [
+      {
+        heading = "PBKDF2 Passwords, HS256 JWT & OAuth2 PKCE";
+        anchor = "quartz-auth";
+        paragraphs = [
+          "`Quartz.Auth` runs entirely in `quartz.core` with zero Unix or C bindings. Passwords hash with PBKDF2-HMAC-SHA256 (`Auth.hash_password` / `Auth.verify_password`) using constant-time verification.";
+          "For stateless APIs or cookie sessions, sign RFC 7519 HS256 tokens via `Auth.sign_jwt`, attach them to responses with `Auth.set_auth_cookie` (`HttpOnly; SameSite=Lax`), and protect sub-routers with `Auth.require_jwt` (which validates Bearer headers or cookies and injects `x-quartz-sub`).";
+        ];
+        code_title = Some "Pure-OCaml login, HS256 JWT cookies, and OAuth2 PKCE";
+        code_lang = "ocaml";
+        code = Some
+{code|open Quartz
+
+let secret = Env.require "JWT_SECRET"
+
+let login_handler ~password ~stored_hash ~user_id =
+  if not (Auth.verify_password ~password ~stored_hash) then
+    Middleware.unauthorized "Invalid credentials"
+  else
+    let now = int_of_float (Unix.time ()) in
+    let token = Auth.sign_jwt ~secret ~sub:user_id ~iat:now ~exp:(now + 86400) () in
+    Middleware.ok {|{"ok":true}|}
+    |> Auth.set_auth_cookie ~max_age:86400 ~token
+
+let pkce = Auth.pkce_pair ()
+let login_url =
+  Auth.oauth2_authorize_url
+    ~authorize_endpoint:"https://github.com/login/oauth/authorize"
+    ~client_id:"my-client" ~redirect_uri:"https://app.example.com/cb"
+    ~scopes:[ "read:user" ] ~state:"csrf-state" ~pkce ()|code};
+        api_rows = [
+          { symbol = "Auth.hash_password / verify_password"; signature = "PBKDF2-HMAC-SHA256"; desc = "Salted password hashing with constant-time comparison" };
+          { symbol = "Auth.sign_jwt / verify_jwt"; signature = "RFC 7519 HS256"; desc = "Signs and verifies JWTs with expiration and custom JSON claims" };
+          { symbol = "Auth.set_auth_cookie / clear_auth_cookie"; signature = "Middleware.res -> res"; desc = "Attaches or expires HttpOnly SameSite JWT cookies cleanly" };
+          { symbol = "Auth.require_jwt"; signature = "~secret -> Middleware.t"; desc = "Guards routes via Bearer token or cookie and sets x-quartz-sub" };
+          { symbol = "Auth.pkce_pair / oauth2_authorize_url"; signature = "RFC 7636 S256"; desc = "Generates OAuth2 PKCE verifiers, S256 challenges, and auth URLs" };
+        ];
+        callout = Some {
+          kind = "note";
+          title = "Terminate TLS at the Edge";
+          body = "Quartz's stdlib server speaks HTTP/1.1 directly; place it behind Caddy (`quartz deploy caddy`), Fly.io, or Cloudflare for automatic HTTPS so `Secure` cookies stay encrypted in transit.";
+        };
+      };
+      {
+        heading = "Native Desktop Launcher & Mobile App Packaging";
+        anchor = "desktop-mobile";
+        paragraphs = [
+          "Call `run_desktop` (or `quartz desktop`) to boot your compiled OCaml binary on an ephemeral `127.0.0.1` port guarded by a per-launch cryptographic token, poll TCP readiness cleanly, and launch an isolated native app window (`--user-data-dir`) that exits the OCaml server automatically on window close—with zero 150 MB Electron runtime.";
+          "For distributable installers or phones, `quartz deploy desktop` emits native Windows WebView2 (`.csproj` + `.cs`), macOS `WKWebView` Swift, and Tauri v2 configs, while `quartz deploy mobile` emits an offline PWA (`manifest.webmanifest`, `sw.js`, `mobile-safe-area.css`) and Capacitor 6 Android/iOS project files.";
+        ];
+        code_title = Some "Running as a native desktop app or emitting mobile/desktop hosts";
+        code_lang = "bash";
+        code = Some
+{|# Instant zero-Electron native desktop window
+opam exec -- dune exec quartz -- desktop
+
+# Emit Windows WebView2 (.exe host), macOS WKWebView, and Tauri v2 configs
+opam exec -- dune exec quartz -- deploy desktop ./desktop
+
+# Emit offline Mobile PWA + Capacitor 6 (Android APK / iOS App Store)
+opam exec -- dune exec quartz -- deploy mobile ./mobile|};
+        api_rows = [
+          { symbol = "Desktop.run / run_desktop"; signature = "?title ?width ?height app -> unit"; desc = "Loopback token-guarded server + isolated native OS app window" };
+          { symbol = "Deploy.emit_desktop"; signature = "?out_dir ?app_name -> string"; desc = "Generates Windows WebView2, macOS WKWebView, and Tauri v2 hosts" };
+          { symbol = "Deploy.emit_mobile"; signature = "?out_dir ?app_name -> string"; desc = "Generates PWA manifest, offline SW, safe-area CSS & Capacitor 6" };
+          { symbol = "Dom.mobile_head_tags"; signature = "?manifest_href ?theme_color -> string"; desc = "Emits viewport-fit=cover, status-bar, and manifest meta tags" };
+        ];
+        callout = Some {
+          kind = "tip";
+          title = "Same Core Across Every Form Factor";
+          body = "Desktop uses your local ~3 MB OCaml binary over loopback, Mobile wraps your static bundle + offline Service Worker in Capacitor, and Cloud runs the same binary in `FROM scratch` or MirageOS.";
         };
       };
     ];

@@ -4,7 +4,7 @@ open Quartz
 
 let repo_url = "https://github.com/cryogenicdeadfrost/quartz"
 let site_repo_url = "https://github.com/cryogenicdeadfrost/quartz-pages"
-let quartz_version = "v4.3.0"
+let quartz_version = "v4.4.0"
 
 let set_base_path (p : string) : unit = Router.set_base_path p
 let get_base_path () : string = Router.base_path ()

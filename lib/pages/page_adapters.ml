@@ -224,25 +224,28 @@ export function verifySignature(payload: string, sig: string): boolean;|}
       accent_card
         ~accent:"indigo"
         ~tag:"DEPLOY EMITTERS"
-        ~title:"Multi-Cloud Deploy Targets (quartz deploy)"
-        ~subtitle:"One OCaml codebase emits configs across GitHub Pages, Cloudflare Workers, Vercel v3, Docker/Fly, and MirageOS 4."
+        ~title:"Multi-Cloud, Desktop & Mobile Targets (quartz deploy)"
+        ~subtitle:"One OCaml codebase emits native Desktop hosts, Mobile PWA/Capacitor apps, GitHub Pages, Cloudflare, Vercel, Docker scratch, and MirageOS 4."
         [
           Dom.div ~attrs:[ Dom.attr "data-qp-tabs-root" gid ] ~style:Style.[ flex_col; gap 14 ] [
             div ~style:Style.[ flex_row; flex_wrap; gap 8 ] [
-              tab_button ~group:gid ~tab_id:"ghpages" ~active:true "GitHub Pages";
+              tab_button ~group:gid ~tab_id:"desktop" ~active:true "Desktop (Win/Mac)";
+              tab_button ~group:gid ~tab_id:"mobile" ~active:false "Mobile (iOS/Android)";
+              tab_button ~group:gid ~tab_id:"ghpages" ~active:false "GitHub Pages";
               tab_button ~group:gid ~tab_id:"cf" ~active:false "Cloudflare Workers";
-              tab_button ~group:gid ~tab_id:"vercel" ~active:false "Vercel v3";
-              tab_button ~group:gid ~tab_id:"docker" ~active:false "Docker + Fly.io";
+              tab_button ~group:gid ~tab_id:"docker" ~active:false "Docker scratch";
               tab_button ~group:gid ~tab_id:"mirage" ~active:false "MirageOS 4";
             ];
-            code_panel ~group:gid ~tab_id:"ghpages" ~visible:true ~title:"pages.yml" ~lang:"bash"
+            code_panel ~group:gid ~tab_id:"desktop" ~visible:true ~title:"QuartzHost.cs + tauri.conf.json" ~lang:"bash"
+              "dune exec quartz -- desktop\n# Or emit Windows WebView2 .csproj/.cs, macOS WKWebView Swift & Tauri v2:\ndune exec quartz -- deploy desktop ./desktop";
+            code_panel ~group:gid ~tab_id:"mobile" ~visible:false ~title:"capacitor.config.json + manifest.webmanifest" ~lang:"bash"
+              "dune exec quartz -- deploy mobile ./mobile\n# Emits offline PWA (manifest + sw.js + safe-area CSS) & Capacitor 6 iOS/Android";
+            code_panel ~group:gid ~tab_id:"ghpages" ~visible:false ~title:"pages.yml" ~lang:"bash"
               "dune exec quartz -- deploy pages .\n# Emits .github/workflows/pages.yml + dist_site/.nojekyll + 404.html";
             code_panel ~group:gid ~tab_id:"cf" ~visible:false ~title:"wrangler.toml" ~lang:"toml"
               "dune exec quartz -- deploy cloudflare ./cf\n# Emits wrangler.toml, worker.js, and standalone quartz_edge.bc.js";
-            code_panel ~group:gid ~tab_id:"vercel" ~visible:false ~title:"vercel.json" ~lang:"json"
-              "dune exec quartz -- deploy vercel ./vc\n# Emits .vercel/output/config.json, Edge/Node/Native functions & quartz_app.bc.js";
             code_panel ~group:gid ~tab_id:"docker" ~visible:false ~title:"Dockerfile" ~lang:"dockerfile"
-              "dune exec quartz -- deploy docker .\n# Emits Alpine/musl multi-stage Dockerfile + fly.toml";
+              "dune exec quartz -- deploy docker .\n# Emits stripped Alpine/musl -> FROM scratch Dockerfile + fly.toml";
             code_panel ~group:gid ~tab_id:"mirage" ~visible:false ~title:"unikernel.ml" ~lang:"ocaml"
               "dune exec quartz -- deploy mirage ./mirage\n# Emits MirageOS 4 unikernel.ml + config.ml over Mirage_adapter.Make";
           ];

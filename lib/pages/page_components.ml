@@ -53,9 +53,9 @@ let render _params =
     };
   ] in
   let step_items = [
-    ("v4.1", "Headless & 3D", "WAI-ARIA primitives, RK4 springs, and WebGPU/WebGL2 Scene3d.");
     ("v4.2", "NPM Plugs & SQL", "Zero-porting esm.sh + Node NDJSON worker + multi-backend SQL.");
     ("v4.3", "ES2025/26 + Express", "Promises, AbortController, Portals, Error Boundaries, Api_router & Fetch.");
+    ("v4.4", "Desktop, Mobile & Auth", "Native Windows/macOS launcher, WebView2/Capacitor emitters, HS256 JWT & PKCE.");
   ] in
   let crash_isolated =
     error_boundary

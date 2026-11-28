@@ -177,7 +177,7 @@ let test_static_build () =
 
 let test_docs_catalog () =
   let chs = Docs_catalog.chapters in
-  assert_true "docs catalog >= 13 chapters" (List.length chs >= 13);
+  assert_true "docs catalog >= 14 chapters" (List.length chs >= 14);
   List.iter
     (fun (ch : Docs_catalog.doc_chapter) ->
       assert_true ("doc chapter has sections: " ^ ch.id) (ch.sections <> []);
@@ -185,7 +185,13 @@ let test_docs_catalog () =
     chs;
   let json_str = Json.to_string (Docs_catalog.catalog_json ()) in
   assert_true "docs catalog json non-empty" (String.length json_str > 4000);
-  Printf.printf "  [PASS] Docs_catalog (%d deep chapters across %d categories)\n%!"
+  (* Verify v4.4.0 Quartz.Auth is linked and functional *)
+  let jwt = Auth.sign_jwt ~secret:"qp-test-key" ~sub:"reader" ~exp:2000000000 () in
+  assert_true "Quartz.Auth HS256 JWT verifies"
+    (match Auth.verify_jwt ~secret:"qp-test-key" ~now_s:1700000000 jwt with
+     | Ok c -> c.sub = "reader"
+     | Error _ -> false);
+  Printf.printf "  [PASS] Docs_catalog (%d deep chapters across %d categories) & Quartz.Auth v4.4.0\n%!"
     (List.length chs) (List.length (Docs_catalog.categories ()))
 
 let test_tinyvm_and_magnetic_scope () =

@@ -7,7 +7,7 @@ open Pages_ui.Site_ui
 let render _params =
   let hero_snip = List.hd Snippet_catalog.catalog in
   let gid = "hero-workbench" in
-  let install_cmd = "opam pin add quartz git+https://github.com/cryogenicdeadfrost/quartz.git#v4.3.0 -y" in
+  let install_cmd = "opam pin add quartz git+https://github.com/cryogenicdeadfrost/quartz.git#v4.4.0 -y" in
   let rendered_preview =
     div
       ~attrs:[ Dom.attr "data-qp-hero-live" "1" ]
@@ -61,14 +61,14 @@ let render _params =
           ];
           p ~style:Style.[ text_base; color Palette.slate_300; m 0; max_w 510 ] [
             text
-              "Fine-grained Signals, ES2025 Promises, Express-style Api_router, parameterized SQL, WAI-ARIA primitives, pure-SVG charts, and WebGPU 3D—compiled cleanly for native servers, edge workers, and static sites."
+              "Fine-grained Signals, HS256 JWT & OAuth2 Auth, Express-style Api_router, parameterized SQL, WAI-ARIA primitives, pure-SVG charts, and WebGPU 3D—shipped as static sites, 3 MB containers, native desktop windows, and mobile PWAs."
           ];
           div ~style:Style.[ flex_row; flex_wrap; gap 12; pt 4 ] [
             cta_link ~href:(Site_config.href "/docs") ~bg_c:sea_green_solid ~fg_c:Palette.slate_950 "Get Started ->";
-            cta_link ~href:(Site_config.href "/adapters") ~bg_c:surface_card ~fg_c:Palette.slate_100 ~border_c:indigo_border "TinyVM & Containers";
+            cta_link ~href:(Site_config.href "/adapters") ~bg_c:surface_card ~fg_c:Palette.slate_100 ~border_c:indigo_border "TinyVM & Desktop";
           ];
           div ~style:Style.[ flex_row; items_center; gap 10; px 12; py 9; rounded_lg; bg surface_card; border ~width:1 ~color:indigo_border () ] [
-            code ~style:Style.[ text_xs; color sea_green; flex_1 ] [ text "$ opam pin add quartz .../quartz.git#v4.3.0 -y" ];
+            code ~style:Style.[ text_xs; color sea_green; flex_1 ] [ text "$ opam pin add quartz .../quartz.git#v4.4.0 -y" ];
             Dom.button
               ~attrs:[ Dom.attr "type" "button"; Dom.attr "data-qp-copy" install_cmd ]
               ~style:Style.[ px 10; py 4; rounded_md; bg surface_elev; color Palette.slate_200; border ~width:1 ~color:indigo_border (); text_xs; bold; cursor_pointer ]
@@ -161,6 +161,6 @@ let render _params =
         [
           stat_card ~label:"Stripped Binary" ~value:"3.1 MB" ~delta:"FROM scratch" ~positive:true ();
           stat_card ~label:"Page Budget" ~value:"<= 64 kB" ~delta:"Minified SSG" ~positive:true ();
-          stat_card ~label:"Handbook" ~value:"13 Chapters" ~delta:"Ctrl+K Search" ~positive:true ();
+          stat_card ~label:"Handbook" ~value:"14 Chapters" ~delta:"Ctrl+K Search" ~positive:true ();
         ];
     ])
