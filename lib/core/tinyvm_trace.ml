@@ -49,9 +49,9 @@ let profiles : target_profile list =
     };
     {
       id = "scratch";
-      name = "Quartz FROM scratch Container";
+      name = "Quartz scratch Container";
       image_mb = 3.8;
-      size_label = "~3.8 MB (3.1 MB bin)";
+      size_label = "~3.8 MB";
       cold_start = "~5 ms";
       idle_ram = "~12 MB";
       layers = [ "FROM scratch (0 OS pkgs)"; "Stripped OCaml Binary (3.1 MB)"; "public/ Static Assets" ];
@@ -59,7 +59,7 @@ let profiles : target_profile list =
     };
     {
       id = "node";
-      name = "Typical Node / Next / Nuxt Container";
+      name = "Node / Next / Nuxt Container";
       image_mb = 280.0;
       size_label = "~280 MB";
       cold_start = "~320 ms";

@@ -116,10 +116,11 @@
 
   function highlightClientCode(lang, src) {
     const s = String(src || "");
-    if (!["ocaml", "bash", "sql", "css", "json"].includes(lang)) return escapeHtml(s);
+    if (!["ocaml", "bash", "sql", "css", "json", "dockerfile"].includes(lang)) return escapeHtml(s);
     const ocamlKw = new Set(["open","let","in","fun","function","match","with","if","then","else","type","module","struct","end","rec","and","true","false","try","ignore","val"]);
     const sqlKw = new Set(["SELECT","FROM","WHERE","ORDER","BY","INSERT","INTO","VALUES","CREATE","TABLE","IF","NOT","EXISTS","UPDATE","SET","DELETE","PRIMARY","KEY","INTEGER","TEXT","NULL","ASC","DESC"]);
-    const bashKw = new Set(["opam","dune","exec","pin","add","create","check","export","serve","deploy","cd"]);
+    const bashKw = new Set(["opam","dune","exec","pin","add","create","check","export","serve","deploy","cd","docker","mirage"]);
+    const dockerKw = new Set(["FROM","AS","WORKDIR","RUN","COPY","EXPOSE","ENV","ENTRYPOINT","CMD"]);
     let out = "", i = 0;
     while (i < s.length) {
       const c = s[i];
@@ -128,7 +129,7 @@
         const stop = end < 0 ? s.length : end + 2;
         out += `<span class="qp-tok-cmt">${escapeHtml(s.slice(i, stop))}</span>`;
         i = stop;
-      } else if ((lang === "bash" && c === "#") || (lang === "sql" && c === "-" && s[i + 1] === "-")) {
+      } else if (((lang === "bash" || lang === "dockerfile") && c === "#") || (lang === "sql" && c === "-" && s[i + 1] === "-")) {
         const nl = s.indexOf("\n", i);
         const stop = nl < 0 ? s.length : nl;
         out += `<span class="qp-tok-cmt">${escapeHtml(s.slice(i, stop))}</span>`;
@@ -147,6 +148,7 @@
         else if (lang === "ocaml" && /^[A-Z]/.test(tok)) out += `<span class="qp-tok-mod">${escapeHtml(tok)}</span>`;
         else if (lang === "sql" && sqlKw.has(tok.toUpperCase())) out += `<span class="qp-tok-kw">${escapeHtml(tok)}</span>`;
         else if (lang === "bash" && bashKw.has(tok)) out += `<span class="qp-tok-mod">${escapeHtml(tok)}</span>`;
+        else if (lang === "dockerfile" && dockerKw.has(tok)) out += `<span class="qp-tok-kw">${escapeHtml(tok)}</span>`;
         else out += escapeHtml(tok);
         i = j;
       } else if (/[0-9]/.test(c)) {
@@ -282,6 +284,7 @@
         b.setAttribute("aria-pressed", active ? "true" : "false");
         b.style.backgroundColor = active ? "#14b8a6" : "#151b33";
         b.style.color = active ? "#020617" : "#e2e8f0";
+        b.style.borderColor = active ? "#2dd4bf" : "#252f52";
       });
       document.querySelectorAll(`[data-qp-tab-pane][data-qp-tab-group="${grp}"]`).forEach((p) => {
         p.style.display = p.getAttribute("data-qp-tab-pane") === tgt ? "" : "none";

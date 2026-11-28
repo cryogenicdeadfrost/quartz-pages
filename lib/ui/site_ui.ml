@@ -43,7 +43,9 @@ let highlight_code_html ~(lang : string) (src : string) : string =
   let n = String.length src in
   let b = Buffer.create (n * 2) in
   let i = ref 0 in
-  let is_code_lang = lang = "ocaml" || lang = "bash" || lang = "sql" || lang = "css" || lang = "json" in
+  let is_code_lang =
+    lang = "ocaml" || lang = "bash" || lang = "sql" || lang = "css" || lang = "json" || lang = "dockerfile"
+  in
   if not is_code_lang then esc src
   else (
     while !i < n do
@@ -56,7 +58,7 @@ let highlight_code_html ~(lang : string) (src : string) : string =
         Buffer.add_string b "<span class=\"qp-tok-cmt\">";
         Buffer.add_string b (esc (String.sub src start (!i - start)));
         Buffer.add_string b "</span>"
-      ) else if (lang = "bash" && c = '#') || (lang = "sql" && c = '-' && !i + 1 < n && src.[!i + 1] = '-') then (
+      ) else if ((lang = "bash" || lang = "dockerfile") && c = '#') || (lang = "sql" && c = '-' && !i + 1 < n && src.[!i + 1] = '-') then (
         let start = !i in
         while !i < n && src.[!i] <> '\n' do incr i done;
         Buffer.add_string b "<span class=\"qp-tok-cmt\">";
@@ -88,8 +90,12 @@ let highlight_code_html ~(lang : string) (src : string) : string =
           Buffer.add_string b "<span class=\"qp-tok-kw\">";
           Buffer.add_string b (esc tok);
           Buffer.add_string b "</span>"
-        ) else if lang = "bash" && List.mem tok [ "opam"; "dune"; "exec"; "pin"; "add"; "create"; "check"; "export"; "serve"; "deploy"; "cd" ] then (
+        ) else if lang = "bash" && List.mem tok [ "opam"; "dune"; "exec"; "pin"; "add"; "create"; "check"; "export"; "serve"; "deploy"; "cd"; "docker"; "mirage" ] then (
           Buffer.add_string b "<span class=\"qp-tok-mod\">";
+          Buffer.add_string b (esc tok);
+          Buffer.add_string b "</span>"
+        ) else if lang = "dockerfile" && List.mem tok [ "FROM"; "AS"; "WORKDIR"; "RUN"; "COPY"; "EXPOSE"; "ENV"; "ENTRYPOINT"; "CMD" ] then (
+          Buffer.add_string b "<span class=\"qp-tok-kw\">";
           Buffer.add_string b (esc tok);
           Buffer.add_string b "</span>"
         ) else Buffer.add_string b (esc tok)
