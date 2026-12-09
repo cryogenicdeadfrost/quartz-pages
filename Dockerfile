@@ -6,7 +6,7 @@ FROM ocaml/opam:alpine-3.20-ocaml-5.2 AS builder
 WORKDIR /app
 
 RUN sudo apk add --no-cache musl-dev
-RUN opam pin add quartz git+https://github.com/cryogenicdeadfrost/quartz.git#v4.4.1 -y
+RUN opam pin add quartz git+https://github.com/cryogenicdeadfrost/quartz.git#v4.4.2 -y
 
 COPY dune-project quartz_pages.opam ./
 COPY lib ./lib

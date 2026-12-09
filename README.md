@@ -1,6 +1,6 @@
 # quartz-pages
 
-Live docs, component demos, and an interactive sandbox for [Quartz](https://github.com/cryogenicdeadfrost/quartz) (`v4.4.1`), written in OCaml.
+Live docs, component demos, and an interactive sandbox for [Quartz](https://github.com/cryogenicdeadfrost/quartz) (`v4.4.2`), written in OCaml.
 
 Live site: https://cryogenicdeadfrost.github.io/quartz-pages/
 
@@ -17,7 +17,7 @@ Live site: https://cryogenicdeadfrost.github.io/quartz-pages/
 ## Running locally
 
 ```bash
-opam pin add quartz git+https://github.com/cryogenicdeadfrost/quartz.git#v4.4.1 -y
+opam pin add quartz git+https://github.com/cryogenicdeadfrost/quartz.git#v4.4.2 -y
 opam exec -- dune build @all
 opam exec -- dune runtest --force
 
