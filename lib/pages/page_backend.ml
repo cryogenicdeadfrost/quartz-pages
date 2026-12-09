@@ -23,7 +23,7 @@ let render _params =
         ~variant:Success
         ~tag:"FULL-STACK SANDBOX"
         ~title:"Express Api_router, Middleware & Persistent SQL DB"
-        ~subtitle:"Locally this hits Quartz v4.3.0's native Api_router + SQLite WAL server. On static GitHub Pages, the Service Worker persists mutations in IndexedDB with real rate limiting, CSRF, Bearer auth, and ETag 304."
+        ~subtitle:("Locally this hits Quartz " ^ Site_config.quartz_version ^ "'s native Api_router + SQLite WAL server. On static GitHub Pages, the Service Worker persists mutations in IndexedDB with real rate limiting, CSRF, Bearer auth, and ETag 304.")
         ();
 
       div ~attrs:[ Dom.attr "data-qp-grid-2" "1" ] ~style:Style.[ grid_cols 2; gap 20 ] [

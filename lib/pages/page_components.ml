@@ -1,4 +1,4 @@
-(* lib/pages/page_components.ml — Modern UI, Motion, Live Computed WCAG Contrast & v4.3.0 Primitives *)
+(* lib/pages/page_components.ml — Modern UI, Motion, Live Computed WCAG Contrast & Quartz Primitives *)
 
 open Quartz
 open Pages_ui.Site_ui
@@ -158,7 +158,7 @@ let render _params =
 
           accent_card
             ~accent:"violet"
-            ~tag:"v4.3.0"
+            ~tag:Version.tag
             ~title:"Error Boundary, Lazy Load & Draggable Physics"
             ~subtitle:"Live demonstrations of `Dom.error_boundary`, `Dom.lazy_load`, and pointer drag-and-drop."
             [
@@ -178,7 +178,7 @@ let render _params =
         ~subtitle:"High-contrast data presentation components built purely in OCaml."
         [
           Dom.div ~class_:"qp-stepper-wrap" ~style:Style.[ pb 14; border_b ~width:1 ~color:indigo_border () ] [
-            stepper ~current_step:3 [ "Pure Core"; "WAI-ARIA"; "SQL + Plugs"; "v4.3.0" ];
+            stepper ~current_step:3 [ "Pure Core"; "WAI-ARIA"; "SQL + Plugs"; Version.tag ];
           ];
           div ~style:Style.[ flex_col; gap 12; py 6 ] [
             progress_bar ~label:"Page Budget Compliance (<= 64 kB)" ~pct:100.0 ~color:sea_green_solid ();
@@ -192,8 +192,9 @@ let render _params =
               ("Status", fun (_, _, _, s) -> badge ~variant:Success s);
             ]
             ~rows:[
-              ("Signal / Promise / Context", "quartz.core", "Signals, Abort, Timers, Scope", "v4.3.0");
-              ("Api_router / Fetch / Env", "quartz.core + unix", "Full REST, Proxy, .env", "v4.3.0");
+              ("Signal / Promise / Context", "quartz.core", "Signals, Abort, Timers, Scope", Version.tag);
+              ("Auth / OS CSPRNG / Desktop", "quartz.core + unix", "PBKDF2, HS256 JWT, --bundle", Version.tag);
+              ("Api_router / Fetch / Env", "quartz.core + unix", "Full REST, Proxy, .env", "Stable");
               ("Sql / Db_driver", "quartz.core + unix", "SQLite, PG, LibSQL, Redis", "Stable");
               ("Scene3d (WGSL)", "quartz.browser", "WebGPU & WebGL2 Shaders", "Stable");
             ];

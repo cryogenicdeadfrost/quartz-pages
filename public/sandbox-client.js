@@ -66,7 +66,7 @@
 
   // Detect live OCaml server vs static GitHub Pages Service Worker
   if (isLiveServer) {
-    updateModePill("Mode: Live OCaml Server (v4.3.0)");
+    updateModePill("Mode: Live OCaml Server (v4.4.1)");
   } else if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register(SW_URL).then(() => {
       updateModePill("Mode: Static Pages (SW + IndexedDB)");
@@ -553,7 +553,7 @@
       return { status: 401, body: { ok: false, error: "Unauthorized: Bearer token missing", trace } };
     }
     if (path.endsWith("/health")) {
-      return { status: 200, body: { ok: true, runtime: "browser-sandbox-v4.3.0", trace } };
+      return { status: 200, body: { ok: true, runtime: "browser-sandbox-v4.4.1", trace } };
     }
     let rows = loadLocalTasks();
     if (path.endsWith("/tasks") && method === "POST") {
@@ -744,7 +744,7 @@
     }
 
     if (ev.target.closest("[data-qp-run-node]")) {
-      const inp = (document.getElementById("qp-node-input") || {}).value || "quartz-v4.3.0";
+      const inp = (document.getElementById("qp-node-input") || {}).value || "quartz-v4.4.1";
       const out = document.querySelector("[data-qp-node-out]");
       if (!out) return;
       showToast("Executed Worker SHA-256 call");

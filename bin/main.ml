@@ -151,7 +151,7 @@ let register_sandbox_apis () =
 
   Api_router.post api "/node-plug" (fun _ req ->
     let fields = parse_req_fields req in
-    let input = Option.value (List.assoc_opt "input" fields) ~default:"quartz-v4.3.0" in
+    let input = Option.value (List.assoc_opt "input" fields) ~default:("quartz-" ^ Version.tag) in
     match
       Npm_server_plug.eval_js
         ~expr_fn:"(s, req) => ({ sha256: req('crypto').createHash('sha256').update(String(s)).digest('hex'), nodeVersion: process.version })"

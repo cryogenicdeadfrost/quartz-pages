@@ -75,15 +75,15 @@ export function verifySignature(payload: string, sig: string): boolean;|}
       page_intro
         ~variant:Primary
         ~tag:"TINYVM, MICRO-CONTAINERS & JS PLUGS"
-        ~title:"3.1 MB Containers, MirageOS TinyVMs & NPM Plugs"
-        ~subtitle:"Compile the entire Quartz server into a `FROM scratch` micro-container or MirageOS Solo5 unikernel with zero OS packages, or bridge client ESM and Node workers cleanly."
+        ~title:"3.36 MB Containers, MirageOS TinyVMs & NPM Plugs"
+        ~subtitle:"Compile the entire Quartz server into a CI-verified static musl `FROM scratch` container or MirageOS Solo5 TCP unikernel with zero OS packages, or bridge client ESM and Node workers cleanly."
         ();
 
       accent_card
         ~accent:"seagreen"
         ~tag:"OCAML ADVANTAGE"
-        ~title:"TinyVM & Micro-Container Footprint (Measured on This Site)"
-        ~subtitle:"`quartz-pages` compiles to a single `3.1 MB` stripped OCaml binary (`4.2 MB` unstripped) with zero Node.js, zero shell, and zero external opam runtime dependencies."
+        ~title:"TinyVM & Micro-Container Footprint (CI-Measured vs. Reference Estimates)"
+        ~subtitle:"Quartz `FROM scratch` (`3.36 MB` total image, `2.3 MB` static musl ELF, zero dynamic libs) is built and curled live on `/healthz` in GitHub Actions; MirageOS and Node columns are reference estimates."
         [
           div ~attrs:[ Dom.attr "data-qp-grid-3" "1" ] ~style:Style.[ grid_cols 3; gap 14 ]
             (List.map render_profile_card Tinyvm_trace.profiles);
@@ -112,7 +112,7 @@ export function verifySignature(payload: string, sig: string): boolean;|}
             code_panel ~group:vm_gid ~tab_id:"mirage-cfg" ~visible:false
               ~title:"mirage/config.ml" ~lang:"ocaml" Tinyvm_trace.mirage_config_ml;
             code_panel ~group:vm_gid ~tab_id:"mirage-uni" ~visible:false
-              ~title:"mirage/unikernel.ml" ~lang:"ocaml" Tinyvm_trace.mirage_unikernel_ml;
+              ~title:"mirage/unikernel.ml" ~lang:"ocaml" Tinyvm_trace.mirage_unikernel_preview;
           ];
         ];
 
@@ -203,7 +203,7 @@ export function verifySignature(payload: string, sig: string): boolean;|}
               Dom.input
                 ~id:"qp-node-input"
                 ~type_:"text"
-                ~value:"quartz-v4.3.0"
+                ~value:("quartz-" ^ Site_config.quartz_version)
                 ~placeholder:"Payload to hash via Node / WebCrypto..."
                 ~style:Style.[ p 9; rounded_lg; bg deep_canvas; color Palette.slate_100; font_mono; text_xs; border ~width:1 ~color:indigo_border () ]
                 ();
@@ -236,8 +236,8 @@ export function verifySignature(payload: string, sig: string): boolean;|}
               tab_button ~group:gid ~tab_id:"docker" ~active:false "Docker scratch";
               tab_button ~group:gid ~tab_id:"mirage" ~active:false "MirageOS 4";
             ];
-            code_panel ~group:gid ~tab_id:"desktop" ~visible:true ~title:"QuartzHost.cs + tauri.conf.json" ~lang:"bash"
-              "dune exec quartz -- desktop\n# Or emit Windows WebView2 .csproj/.cs, macOS WKWebView Swift & Tauri v2:\ndune exec quartz -- deploy desktop ./desktop";
+            code_panel ~group:gid ~tab_id:"desktop" ~visible:true ~title:"QuartzHost.cs + --bundle" ~lang:"bash"
+              "dune exec quartz -- desktop\n# Or pack public/ into embedded_assets.ml for a single-.exe desktop app:\ndune exec quartz -- desktop --bundle\n# Or emit Windows WebView2 .csproj/.cs, macOS WKWebView Swift & Tauri v2:\ndune exec quartz -- deploy desktop ./desktop";
             code_panel ~group:gid ~tab_id:"mobile" ~visible:false ~title:"capacitor.config.json + manifest.webmanifest" ~lang:"bash"
               "dune exec quartz -- deploy mobile ./mobile\n# Emits offline PWA (manifest + sw.js + safe-area CSS) & Capacitor 6 iOS/Android";
             code_panel ~group:gid ~tab_id:"ghpages" ~visible:false ~title:"pages.yml" ~lang:"bash"

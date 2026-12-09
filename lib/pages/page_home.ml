@@ -7,7 +7,7 @@ open Pages_ui.Site_ui
 let render _params =
   let hero_snip = List.hd Snippet_catalog.catalog in
   let gid = "hero-workbench" in
-  let install_cmd = "opam pin add quartz git+https://github.com/cryogenicdeadfrost/quartz.git#v4.4.0 -y" in
+  let install_cmd = "opam pin add quartz git+https://github.com/cryogenicdeadfrost/quartz.git#v4.4.1 -y" in
   let rendered_preview =
     div
       ~attrs:[ Dom.attr "data-qp-hero-live" "1" ]
@@ -68,7 +68,7 @@ let render _params =
             cta_link ~href:(Site_config.href "/adapters") ~bg_c:surface_card ~fg_c:Palette.slate_100 ~border_c:indigo_border "TinyVM & Desktop";
           ];
           div ~style:Style.[ flex_row; items_center; gap 10; px 12; py 9; rounded_lg; bg surface_card; border ~width:1 ~color:indigo_border () ] [
-            code ~style:Style.[ text_xs; color sea_green; flex_1 ] [ text "$ opam pin add quartz .../quartz.git#v4.4.0 -y" ];
+            code ~style:Style.[ text_xs; color sea_green; flex_1 ] [ text "$ opam pin add quartz .../quartz.git#v4.4.1 -y" ];
             Dom.button
               ~attrs:[ Dom.attr "type" "button"; Dom.attr "data-qp-copy" install_cmd ]
               ~style:Style.[ px 10; py 4; rounded_md; bg surface_elev; color Palette.slate_200; border ~width:1 ~color:indigo_border (); text_xs; bold; cursor_pointer ]
@@ -140,8 +140,8 @@ let render _params =
           accent_card ~tilt:true
             ~accent:"violet"
             ~tag:"TINYVM + 3D"
-            ~title:"3.1 MB Micro-Containers, MirageOS & 3D"
-            ~subtitle:"Ship the entire server in `FROM scratch` (~3.8 MB) or a Solo5 unikernel alongside SVG charts and WebGPU 3D."
+            ~title:"3.36 MB Containers, MirageOS & 3D"
+            ~subtitle:"Ship a CI-verified static musl `FROM scratch` container (`3.36 MB`), a Solo5 unikernel, or a single-`.exe` desktop bundle alongside SVG charts and WebGPU 3D."
             [
               div ~style:Style.[ flex_row; flex_wrap; gap 16 ] [
                 Dom.a ~href:(Site_config.href "/adapters")
@@ -159,7 +159,7 @@ let render _params =
         ~attrs:[ Dom.attr "data-qp-grid-3" "1"; Dom.attr "data-qp-reveal" "1" ]
         ~style:Style.[ grid_cols 3; gap 18 ]
         [
-          stat_card ~label:"Stripped Binary" ~value:"3.1 MB" ~delta:"FROM scratch" ~positive:true ();
+          stat_card ~label:"FROM scratch Image" ~value:"3.36 MB" ~delta:"CI-Verified ELF" ~positive:true ();
           stat_card ~label:"Page Budget" ~value:"<= 64 kB" ~delta:"Minified SSG" ~positive:true ();
           stat_card ~label:"Handbook" ~value:"14 Chapters" ~delta:"Ctrl+K Search" ~positive:true ();
         ];

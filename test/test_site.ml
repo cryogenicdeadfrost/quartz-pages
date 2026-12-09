@@ -185,14 +185,22 @@ let test_docs_catalog () =
     chs;
   let json_str = Json.to_string (Docs_catalog.catalog_json ()) in
   assert_true "docs catalog json non-empty" (String.length json_str > 4000);
-  (* Verify v4.4.0 Quartz.Auth is linked and functional *)
-  let jwt = Auth.sign_jwt ~secret:"qp-test-key" ~sub:"reader" ~exp:2000000000 () in
-  assert_true "Quartz.Auth HS256 JWT verifies"
-    (match Auth.verify_jwt ~secret:"qp-test-key" ~now_s:1700000000 jwt with
+  (* Verify v4.4.1 Quartz.Auth (nbf/iss/aud), Version, and OS CSPRNG are linked and functional *)
+  assert_true "Quartz.Version.current is 4.4.1" (Version.current = "4.4.1");
+  let csprng = Unix_adapters.csprng_backend () in
+  assert_true ("active OS CSPRNG: " ^ csprng)
+    (List.mem csprng [ "win32-bcrypt"; "bsd-arc4random"; "linux-getrandom"; "posix-urandom" ]);
+  let jwt =
+    Auth.sign_jwt ~secret:"qp-test-key" ~sub:"reader" ~iss:"quartz.pages" ~aud:"docs"
+      ~nbf:1600000000 ~exp:2000000000 ()
+  in
+  assert_true "Quartz.Auth HS256 JWT verifies with nbf/iss/aud"
+    (match Auth.verify_jwt ~secret:"qp-test-key" ~now_s:1700000000
+             ~expected_iss:"quartz.pages" ~expected_aud:"docs" jwt with
      | Ok c -> c.sub = "reader"
      | Error _ -> false);
-  Printf.printf "  [PASS] Docs_catalog (%d deep chapters across %d categories) & Quartz.Auth v4.4.0\n%!"
-    (List.length chs) (List.length (Docs_catalog.categories ()))
+  Printf.printf "  [PASS] Docs_catalog (%d deep chapters across %d categories), OS CSPRNG (%s) & Quartz.Auth %s\n%!"
+    (List.length chs) (List.length (Docs_catalog.categories ())) csprng Version.tag
 
 let test_tinyvm_and_magnetic_scope () =
   let contains s sub =
@@ -211,6 +219,12 @@ let test_tinyvm_and_magnetic_scope () =
   assert_true "tinyvm health returns 200 OK" (contains health.raw_response "200 OK");
   assert_true "tinyvm health returns mirage_solo5_hvt" (contains health.raw_response "mirage_solo5_hvt");
   assert_true "tinyvm asset returns text/css" (contains asset.raw_response "text/css");
+  assert_true "mirage_unikernel_ml has real TCP accept loop"
+    (contains Tinyvm_trace.mirage_unikernel_ml "Stack.TCP.listen"
+     && contains Tinyvm_trace.mirage_unikernel_ml "App_mirage.handle_raw_http");
+  assert_true "dockerfile_source uses static OCAMLPARAM + ldd check"
+    (contains Tinyvm_trace.dockerfile_source {|OCAMLPARAM="_,ccopt=-static"|}
+     && contains Tinyvm_trace.dockerfile_source "ldd");
   (* Ensure data-q-magnetic is restricted strictly to the dedicated demo on /charts-3d *)
   Site_config.set_base_path "";
   List.iter

@@ -1,4 +1,4 @@
-(* lib/core/docs_catalog.ml — Deep 12-Chapter Engineering Handbook for Quartz v4.3.0
+(* lib/core/docs_catalog.ml — Deep 14-Chapter Engineering Handbook for Quartz v4.4.1
    Structured like Nuxt / NestJS / SolidJS docs: categories, prose, API tables,
    runnable OCaml examples, and semantic callouts. Exported to api/docs.json. *)
 
@@ -88,7 +88,7 @@ let page _params =
         code_lang = "text";
         code = Some
 {|my_app/
-├── dune-project          # pins ocaml >= 4.13, dune >= 3.0, quartz >= 4.3.0
+├── dune-project          # pins ocaml >= 4.13, dune >= 3.0, quartz >= 4.4.1
 ├── lib/
 │   ├── core/             # pure schemas, state, SQL queries (no Unix deps)
 │   ├── ui/               # shared layout shell, typography, reusable cards
@@ -106,7 +106,7 @@ let page _params =
     category = "Getting Started";
     title = "Installation & Scaffolding";
     badge_txt = "CLI";
-    lead = "Pin Quartz v4.3.0 directly from GitHub with opam and scaffold a working app from 6 built-in templates in under 30 seconds.";
+    lead = "Pin Quartz v4.4.1 directly from GitHub with opam and scaffold a working app from 6 built-in templates in under 30 seconds.";
     sections = [
       {
         heading = "Pinning & Building";
@@ -117,13 +117,14 @@ let page _params =
         code_title = Some "Terminal";
         code_lang = "bash";
         code = Some
-{|opam pin add quartz git+https://github.com/cryogenicdeadfrost/quartz.git#v4.4.0 -y
+{|opam pin add quartz git+https://github.com/cryogenicdeadfrost/quartz.git#v4.4.1 -y
 opam exec -- dune exec quartz -- templates
 opam exec -- dune exec quartz -- create fullstack-saas ./my-app
 cd my-app && opam exec -- dune build @all && opam exec -- dune runtest|};
         api_rows = [
           { symbol = "quartz templates"; signature = "CLI command"; desc = "Lists all 6 starter project templates and their stacks" };
           { symbol = "quartz create <tpl> <dir>"; signature = "CLI command"; desc = "Generates dune-project, lib/, bin/, public/, and tests" };
+          { symbol = "quartz dev --watch"; signature = "Process supervisor"; desc = "Rebuilds via dune build, restarts child server PID, and reloads browser" };
           { symbol = "quartz check"; signature = "6-stage auditor"; desc = "Verifies links, <= 64 kB budget, WCAG 2.1, APCA, APIs, and loopback port" };
           { symbol = "quartz build"; signature = "Static bundler"; desc = "Minifies CSS/JS, hashes assets, emits sitemap.xml, llms.txt, .nojekyll" };
         ];
@@ -146,7 +147,7 @@ cd my-app && opam exec -- dune build @all && opam exec -- dune runtest|};
 {|open Quartz
 
 let app = App.create ~title:"Acme Control Plane" ~routes:[
-  route ~title:"Home" "/" (fun _ -> h1 [ text "Hello Quartz v4.3.0" ]);
+  route ~title:"Home" "/" (fun _ -> h1 [ text "Hello Quartz v4.4.1" ]);
 ] ()
 
 let () =
@@ -167,7 +168,7 @@ let () =
         callout = Some {
           kind = "tip";
           title = "CI Reproducibility";
-          body = "Commit your `dune-project` and pin `quartz` to a tagged release (`#v4.3.0`) in GitHub Actions so builds never drift across branches.";
+          body = "Commit your `dune-project` and pin `quartz` to a tagged release (`#v4.4.1`) in GitHub Actions so builds never drift across branches.";
         };
       };
     ];
@@ -685,7 +686,7 @@ let () =
   ]);
   ignore (Db_driver.exec db
     (Sql.q "INSERT INTO tasks (title, status) VALUES (?, ?)"
-      [ Sql.Text "Ship v4.3.0"; Sql.Text "done" ]))
+      [ Sql.Text "Ship v4.4.1"; Sql.Text "done" ]))
 
 let active () =
   Db_driver.query db
@@ -793,7 +794,7 @@ let required_scopes = [ "read"; "write"; "deploy" ]
 let user_scopes = [ "read"; "deploy" ]
 let missing = Set_ops.difference required_scopes user_scopes
 
-let safe_pattern = Regex_util.escape "v4.3.0 (stable)"
+let safe_pattern = Regex_util.escape "v4.4.1 (stable)"
 
 let bus : string Emitter.t = Emitter.create ()
 let _off = Emitter.on bus (fun msg -> Printf.printf "Event: %s\n" msg)
@@ -942,7 +943,7 @@ jobs:
       - uses: ocaml/setup-ocaml@v3
         with:
           ocaml-compiler: 5.2.x
-      - run: opam pin add quartz git+https://github.com/cryogenicdeadfrost/quartz.git#v4.3.0 -y
+      - run: opam pin add quartz git+https://github.com/cryogenicdeadfrost/quartz.git#v4.4.1 -y
       - run: opam exec -- dune build @all && opam exec -- dune runtest
       - run: opam exec -- dune exec quartz_pages -- check
       - run: opam exec -- dune exec quartz_pages -- export dist_site --base-path /quartz-pages|};
@@ -964,34 +965,36 @@ jobs:
     category = "Tooling & Deployment";
     title = "TinyVMs, Scratch Containers & MirageOS";
     badge_txt = "Mirage + Scratch";
-    lead = "Compile your entire full-stack Quartz site into a 3.1 MB FROM scratch static container or a ~6 MB MirageOS 4 Solo5 unikernel with zero OS packages, zero shell, and ~5-20 ms cold starts.";
+    lead = "Compile your entire full-stack Quartz server into a CI-verified 3.36 MB FROM scratch static container (2.3 MB stripped musl ELF) or a MirageOS 4 Solo5 TCP unikernel with zero OS packages and zero shell.";
     sections = [
       {
         heading = "Static Native Binaries & FROM scratch Containers";
         anchor = "scratch-containers";
         paragraphs = [
-          "Typical JavaScript full-stack containers ship a Linux base OS, libc, OpenSSL, the Node.js binary, and hundreds of megabytes of `node_modules` (~280 MB total). Because `quartz.core` compiles natively with zero external opam dependencies, this entire showcase compiles to a `3.1 MB` stripped OCaml executable (`4.2 MB` unstripped).";
-          "Pairing a multi-stage Alpine/musl builder with `FROM scratch` removes every shell, package manager, and shared library from the production container—shrinking both cold-start latency (~5 ms on Fly.io/Firecracker) and container attack surface dramatically.";
+          "Typical JavaScript full-stack containers ship a Linux base OS, libc, OpenSSL, the Node.js binary, and `node_modules` (reference estimate: ~280 MB). Because `quartz.core` compiles natively with zero external opam dependencies, passing `OCAMLPARAM=\"_,ccopt=-static\"` on Alpine/musl produces a `2.3 MB` stripped static ELF with zero shared libraries (`ldd`: Not a valid dynamic program).";
+          "In GitHub Actions (`docker-scratch-smoke`), the complete `FROM scratch` image measures **`3.36 MB`**, boots with zero shell or package manager, and answers `200 OK` on `/healthz` and `/api/health` (`\"csprng\":\"linux-getrandom\"`).";
         ];
-        code_title = Some "Dockerfile — multi-stage static musl -> FROM scratch";
+        code_title = Some "Dockerfile — CI-verified static musl -> FROM scratch";
         code_lang = "dockerfile";
         code = Some
 {|FROM ocaml/opam:alpine-3.20-ocaml-5.2 AS builder
 WORKDIR /app
 RUN sudo apk add --no-cache musl-dev
 COPY . .
-RUN opam exec -- dune build bin/main.exe --profile=release \
- && strip _build/default/bin/main.exe
+RUN OCAMLPARAM="_,ccopt=-static" opam exec -- dune build bin/main.exe --profile=release \
+ && install -m 755 _build/default/bin/main.exe /tmp/quartz_pages \
+ && strip /tmp/quartz_pages \
+ && ! ldd /tmp/quartz_pages 2>&1 | grep -q '=>'
 
 FROM scratch
 WORKDIR /srv
-COPY --from=builder /app/_build/default/bin/main.exe /srv/quartz_pages
+COPY --from=builder /tmp/quartz_pages /srv/quartz_pages
 COPY --from=builder /app/public /srv/public
 EXPOSE 8080
 ENTRYPOINT ["/srv/quartz_pages", "serve", "8080"]|};
         api_rows = [
-          { symbol = "quartz_pages (stripped)"; signature = "3.1 MB native ELF"; desc = "Full HTTP/1.1 server, 7 routes, SQLite WAL, Vite check & export" };
-          { symbol = "FROM scratch image"; signature = "~3.8 MB total"; desc = "Zero bash/sh, zero apk/apt, zero Node runtime (~75x smaller than Node)" };
+          { symbol = "quartz static ELF (CI)"; signature = "2.3 MB stripped ELF"; desc = "Statically linked against musl via OCAMLPARAM=\"_,ccopt=-static\" (0 dynamic libs)" };
+          { symbol = "FROM scratch image (CI)"; signature = "3.36 MB measured"; desc = "Verified in GitHub Actions with live curl /healthz and /api/health" };
           { symbol = "/healthz & /readyz"; signature = "Built-in HTTP probes"; desc = "Native liveness & readiness endpoints for Fly.io, Cloud Run, and k8s" };
         ];
         callout = Some {
@@ -1042,17 +1045,17 @@ let handle_tcp_frame app raw_bytes =
     id = "auth-desktop-mobile";
     category = "Tooling & Deployment";
     title = "Auth, Native Desktop & Mobile Apps";
-    badge_txt = "v4.4.0";
-    lead = "Ship pure-OCaml PBKDF2/JWT/PKCE authentication alongside zero-Electron native desktop apps (Windows/macOS/Linux) and offline-first mobile PWAs or Capacitor Android/iOS bundles.";
+    badge_txt = "v4.4.1";
+    lead = "Native OS CSPRNG (BCryptGenRandom / getrandom / arc4random_buf), hardened PBKDF2/JWT/PKCE auth, single-exe desktop bundling, and offline-first mobile PWAs or Capacitor bundles.";
     sections = [
       {
-        heading = "PBKDF2 Passwords, HS256 JWT & OAuth2 PKCE";
+        heading = "OS CSPRNG, PBKDF2 Passwords, HS256 JWT & OAuth2 PKCE";
         anchor = "quartz-auth";
         paragraphs = [
-          "`Quartz.Auth` runs entirely in `quartz.core` with zero Unix or C bindings. Passwords hash with PBKDF2-HMAC-SHA256 (`Auth.hash_password` / `Auth.verify_password`) using constant-time verification.";
-          "For stateless APIs or cookie sessions, sign RFC 7519 HS256 tokens via `Auth.sign_jwt`, attach them to responses with `Auth.set_auth_cookie` (`HttpOnly; SameSite=Lax`), and protect sub-routers with `Auth.require_jwt` (which validates Bearer headers or cookies and injects `x-quartz-sub`).";
+          "Quartz `v4.4.1` backs `Crypto_util.random_bytes` with a native C stub (`quartz_csprng_stubs.c`) calling `BCryptGenRandom` on Windows, `arc4random_buf` on macOS/BSD, and `SYS_getrandom` on Linux. Passwords hash with PBKDF2-HMAC-SHA256 (default `100,000` iterations) and constant-time verification.";
+          "For stateless APIs or cookie sessions, sign RFC 7519 HS256 tokens via `Auth.sign_jwt` with `exp`, `nbf`, `iss`, and `aud` claims, attach them via `Auth.set_auth_cookie` (`HttpOnly; SameSite=Lax`), and protect sub-routers with `Auth.require_jwt` (which validates Bearer headers or cookies and injects `x-quartz-sub`).";
         ];
-        code_title = Some "Pure-OCaml login, HS256 JWT cookies, and OAuth2 PKCE";
+        code_title = Some "Hardened login, HS256 JWT (exp/nbf/iss/aud), and OAuth2 PKCE";
         code_lang = "ocaml";
         code = Some
 {code|open Quartz
@@ -1064,7 +1067,10 @@ let login_handler ~password ~stored_hash ~user_id =
     Middleware.unauthorized "Invalid credentials"
   else
     let now = int_of_float (Unix.time ()) in
-    let token = Auth.sign_jwt ~secret ~sub:user_id ~iat:now ~exp:(now + 86400) () in
+    let token =
+      Auth.sign_jwt ~secret ~sub:user_id ~iss:"quartz.auth" ~aud:"quartz.api"
+        ~iat:now ~nbf:now ~exp:(now + 86400) ()
+    in
     Middleware.ok {|{"ok":true}|}
     |> Auth.set_auth_cookie ~max_age:86400 ~token
 
@@ -1075,10 +1081,11 @@ let login_url =
     ~client_id:"my-client" ~redirect_uri:"https://app.example.com/cb"
     ~scopes:[ "read:user" ] ~state:"csrf-state" ~pkce ()|code};
         api_rows = [
-          { symbol = "Auth.hash_password / verify_password"; signature = "PBKDF2-HMAC-SHA256"; desc = "Salted password hashing with constant-time comparison" };
-          { symbol = "Auth.sign_jwt / verify_jwt"; signature = "RFC 7519 HS256"; desc = "Signs and verifies JWTs with expiration and custom JSON claims" };
+          { symbol = "Unix_adapters.csprng_backend"; signature = "unit -> string"; desc = "Reports active kernel CSPRNG: win32-bcrypt, bsd-arc4random, or linux-getrandom" };
+          { symbol = "Auth.hash_password / verify_password"; signature = "PBKDF2-HMAC-SHA256"; desc = "Salted password hashing (100k default rounds) with constant-time compare" };
+          { symbol = "Auth.sign_jwt / verify_jwt"; signature = "RFC 7519 HS256"; desc = "Signs and verifies JWTs enforcing exp, nbf, expected_iss, and expected_aud" };
           { symbol = "Auth.set_auth_cookie / clear_auth_cookie"; signature = "Middleware.res -> res"; desc = "Attaches or expires HttpOnly SameSite JWT cookies cleanly" };
-          { symbol = "Auth.require_jwt"; signature = "~secret -> Middleware.t"; desc = "Guards routes via Bearer token or cookie and sets x-quartz-sub" };
+          { symbol = "Auth.require_jwt"; signature = "~secret ?expected_iss ?expected_aud -> Middleware.t"; desc = "Guards routes via Bearer token or cookie and sets x-quartz-sub" };
           { symbol = "Auth.pkce_pair / oauth2_authorize_url"; signature = "RFC 7636 S256"; desc = "Generates OAuth2 PKCE verifiers, S256 challenges, and auth URLs" };
         ];
         callout = Some {
@@ -1088,17 +1095,20 @@ let login_url =
         };
       };
       {
-        heading = "Native Desktop Launcher & Mobile App Packaging";
+        heading = "Native Desktop Launcher, --bundle Single-Exe & Mobile Packaging";
         anchor = "desktop-mobile";
         paragraphs = [
-          "Call `run_desktop` (or `quartz desktop`) to boot your compiled OCaml binary on an ephemeral `127.0.0.1` port guarded by a per-launch cryptographic token, poll TCP readiness cleanly, and launch an isolated native app window (`--user-data-dir`) that exits the OCaml server automatically on window close—with zero 150 MB Electron runtime.";
-          "For distributable installers or phones, `quartz deploy desktop` emits native Windows WebView2 (`.csproj` + `.cs`), macOS `WKWebView` Swift, and Tauri v2 configs, while `quartz deploy mobile` emits an offline PWA (`manifest.webmanifest`, `sw.js`, `mobile-safe-area.css`) and Capacitor 6 Android/iOS project files.";
+          "Call `run_desktop` (or `quartz desktop`) to boot your compiled OCaml binary on an ephemeral `127.0.0.1` port guarded by a per-launch cryptographic token, locate Edge/Chrome/Brave directly at standard OS install paths (no PATH assumption), and track the isolated `--user-data-dir` window so closing it exits the OCaml server cleanly.";
+          "Run `quartz desktop --bundle` (`Desktop.bundle_embedded_assets` + `Server.serve_embedded_asset`) to compile `public/` directly into an OCaml module for true single-`.exe` desktop apps. For installers or phones, `quartz deploy desktop` emits Windows WebView2 (verified with `dotnet build -c Release`), macOS `WKWebView` Swift (ephemeral port), and Tauri v2, while `quartz deploy mobile` emits an offline PWA and Capacitor 6 Android/iOS project.";
         ];
-        code_title = Some "Running as a native desktop app or emitting mobile/desktop hosts";
+        code_title = Some "Instant desktop window, --bundle single-exe, and mobile/desktop hosts";
         code_lang = "bash";
         code = Some
 {|# Instant zero-Electron native desktop window
 opam exec -- dune exec quartz -- desktop
+
+# Pack public/ into embedded_assets.ml for a single-.exe desktop binary
+opam exec -- dune exec quartz -- desktop --bundle
 
 # Emit Windows WebView2 (.exe host), macOS WKWebView, and Tauri v2 configs
 opam exec -- dune exec quartz -- deploy desktop ./desktop
@@ -1106,7 +1116,8 @@ opam exec -- dune exec quartz -- deploy desktop ./desktop
 # Emit offline Mobile PWA + Capacitor 6 (Android APK / iOS App Store)
 opam exec -- dune exec quartz -- deploy mobile ./mobile|};
         api_rows = [
-          { symbol = "Desktop.run / run_desktop"; signature = "?title ?width ?height app -> unit"; desc = "Loopback token-guarded server + isolated native OS app window" };
+          { symbol = "Desktop.run / run_desktop"; signature = "?title ?embedded_assets app -> unit"; desc = "Loopback token-guarded server + OS-path browser discovery & isolated window" };
+          { symbol = "Desktop.bundle_embedded_assets"; signature = "~src_dir ~out_ml () -> int * int"; desc = "Compiles static assets into an OCaml module for single-exe distribution" };
           { symbol = "Deploy.emit_desktop"; signature = "?out_dir ?app_name -> string"; desc = "Generates Windows WebView2, macOS WKWebView, and Tauri v2 hosts" };
           { symbol = "Deploy.emit_mobile"; signature = "?out_dir ?app_name -> string"; desc = "Generates PWA manifest, offline SW, safe-area CSS & Capacitor 6" };
           { symbol = "Dom.mobile_head_tags"; signature = "?manifest_href ?theme_color -> string"; desc = "Emits viewport-fit=cover, status-bar, and manifest meta tags" };
@@ -1114,7 +1125,7 @@ opam exec -- dune exec quartz -- deploy mobile ./mobile|};
         callout = Some {
           kind = "tip";
           title = "Same Core Across Every Form Factor";
-          body = "Desktop uses your local ~3 MB OCaml binary over loopback, Mobile wraps your static bundle + offline Service Worker in Capacitor, and Cloud runs the same binary in `FROM scratch` or MirageOS.";
+          body = "Desktop runs your local OCaml binary over loopback (with optional `--bundle` embedded assets), Mobile wraps your static bundle + offline Service Worker in Capacitor, and Cloud runs the same binary in a `3.36 MB` `FROM scratch` container or MirageOS.";
         };
       };
     ];

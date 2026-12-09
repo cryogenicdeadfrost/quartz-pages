@@ -1,10 +1,10 @@
-(* lib/core/site_config.ml — Shared Navigation & Native Quartz v4.3.0 Router Base-Path *)
+(* lib/core/site_config.ml — Shared Navigation & Native Quartz Router Base-Path *)
 
 open Quartz
 
 let repo_url = "https://github.com/cryogenicdeadfrost/quartz"
 let site_repo_url = "https://github.com/cryogenicdeadfrost/quartz-pages"
-let quartz_version = "v4.4.0"
+let quartz_version = Version.tag
 
 let set_base_path (p : string) : unit = Router.set_base_path p
 let get_base_path () : string = Router.base_path ()

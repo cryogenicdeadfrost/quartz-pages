@@ -33,38 +33,39 @@ type target_profile = {
 }
 
 let measured_binary_raw_mb = 4.2
-let measured_binary_stripped_mb = 3.1
+let measured_binary_stripped_mb = 2.3
+let measured_scratch_image_mb = 3.36
 
 let profiles : target_profile list =
   [
     {
-      id = "mirage";
-      name = "MirageOS 4 Solo5 TinyVM";
-      image_mb = 6.0;
-      size_label = "~6 MB VM";
-      cold_start = "~20 ms";
-      idle_ram = "~10 MB";
-      layers = [ "Solo5 Hypervisor"; "OCaml Runtime + Mirage_adapter"; "Crunched Assets" ];
+      id = "scratch";
+      name = "Quartz scratch Container";
+      image_mb = 3.36;
+      size_label = "3.36 MB (CI)";
+      cold_start = "est. ~5 ms";
+      idle_ram = "est. ~12 MB";
+      layers = [ "FROM scratch (0 OS pkgs)"; "Static musl ELF (2.3 MB stripped)"; "CI-verified /healthz + /api/health" ];
       highlight = true;
     };
     {
-      id = "scratch";
-      name = "Quartz scratch Container";
-      image_mb = 3.8;
-      size_label = "~3.8 MB";
-      cold_start = "~5 ms";
-      idle_ram = "~12 MB";
-      layers = [ "FROM scratch (0 OS pkgs)"; "Stripped OCaml Binary (3.1 MB)"; "public/ Static Assets" ];
+      id = "mirage";
+      name = "MirageOS 4 Solo5 TinyVM";
+      image_mb = 6.0;
+      size_label = "est. ~6 MB";
+      cold_start = "est. ~20 ms";
+      idle_ram = "est. ~10 MB";
+      layers = [ "Solo5 Hypervisor (reference est.)"; "Mirage_adapter TCP Loop (0 Unix)"; "Crunched Mirage_kv.RO Assets" ];
       highlight = true;
     };
     {
       id = "node";
       name = "Node / Next / Nuxt Container";
       image_mb = 280.0;
-      size_label = "~280 MB";
-      cold_start = "~320 ms";
-      idle_ram = "~95 MB";
-      layers = [ "Debian / Alpine Base OS + Shell"; "libc + OpenSSL + Node.js Runtime"; "node_modules + JS Server Bundle" ];
+      size_label = "est. ~280 MB";
+      cold_start = "est. ~320 ms";
+      idle_ram = "est. ~95 MB";
+      layers = [ "Linux Base OS + Shell (reference est.)"; "libc + OpenSSL + Node.js Runtime"; "node_modules + JS Server Bundle" ];
       highlight = false;
     };
   ]
@@ -127,14 +128,16 @@ let dockerfile_source =
 {|FROM ocaml/opam:alpine-3.20-ocaml-5.2 AS builder
 WORKDIR /app
 RUN sudo apk add --no-cache musl-dev
-RUN opam pin add quartz git+https://github.com/cryogenicdeadfrost/quartz.git#v4.4.0 -y
+RUN opam pin add quartz git+https://github.com/cryogenicdeadfrost/quartz.git#v4.4.1 -y
 COPY . .
-RUN opam exec -- dune build bin/main.exe --profile=release \
- && strip _build/default/bin/main.exe
+RUN OCAMLPARAM="_,ccopt=-static" opam exec -- dune build bin/main.exe --profile=release \
+ && install -m 755 _build/default/bin/main.exe /tmp/quartz_pages \
+ && strip /tmp/quartz_pages \
+ && ! ldd /tmp/quartz_pages 2>&1 | grep -q '=>'
 
 FROM scratch
 WORKDIR /srv
-COPY --from=builder /app/_build/default/bin/main.exe /srv/quartz_pages
+COPY --from=builder /tmp/quartz_pages /srv/quartz_pages
 COPY --from=builder /app/public /srv/public
 EXPOSE 8080
 ENTRYPOINT ["/srv/quartz_pages", "serve", "8080"]|}
@@ -144,3 +147,31 @@ let mirage_config_ml =
 
 let mirage_unikernel_ml =
   Mirage_adapter.generate_unikernel_ml ()
+
+let mirage_unikernel_preview =
+{|(* Full runnable file: mirage/unikernel.ml (via `quartz deploy mirage`) *)
+module Make (Stack : Tcpip.Stack.V4V6) (Assets : Mirage_kv.RO) = struct
+  module App_mirage = Mirage_adapter.Make (Io.Hook_clock) (Crunched_kv) (Store) (Pubsub.Bus)
+
+  let handle_flow app flow =
+    let peer_ip = Ipaddr.to_string (fst (Stack.TCP.dst flow)) in
+    let rec read_loop acc =
+      Stack.TCP.read flow >>= function
+      | Ok (`Data c) ->
+        let buf = acc ^ Cstruct.to_string c in
+        (match App_mirage.handle_raw_http app ~peer_ip buf with
+         | Http.Need_more_bytes, _ -> read_loop buf
+         | Http.Complete (p, rem), Some wire ->
+           Stack.TCP.write flow (Cstruct.of_string wire) >>= (function
+             | Ok () when Http.should_keep_alive p -> read_loop rem
+             | _ -> Stack.TCP.close flow)
+         | _, Some wire -> Stack.TCP.write flow (Cstruct.of_string wire) >>= fun _ -> Stack.TCP.close flow
+         | _ -> Stack.TCP.close flow)
+      | _ -> Stack.TCP.close flow
+    in read_loop ""
+
+  let start stack assets =
+    preload_kv assets >>= fun () ->
+    Stack.TCP.listen (Stack.tcp stack) ~port:8080 (handle_flow (make_app ()));
+    Stack.listen stack
+end|}

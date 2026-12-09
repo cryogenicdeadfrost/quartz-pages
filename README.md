@@ -1,6 +1,6 @@
 # quartz-pages
 
-Live docs, component demos, and an interactive sandbox for [Quartz](https://github.com/cryogenicdeadfrost/quartz) (`v4.4.0`), written in OCaml.
+Live docs, component demos, and an interactive sandbox for [Quartz](https://github.com/cryogenicdeadfrost/quartz) (`v4.4.1`), written in OCaml.
 
 Live site: https://cryogenicdeadfrost.github.io/quartz-pages/
 
@@ -17,7 +17,7 @@ Live site: https://cryogenicdeadfrost.github.io/quartz-pages/
 ## Running locally
 
 ```bash
-opam pin add quartz git+https://github.com/cryogenicdeadfrost/quartz.git#v4.4.0 -y
+opam pin add quartz git+https://github.com/cryogenicdeadfrost/quartz.git#v4.4.1 -y
 opam exec -- dune build @all
 opam exec -- dune runtest --force
 
@@ -34,14 +34,14 @@ opam exec -- dune exec quartz_pages -- export dist_site --base-path /quartz-page
 
 ## Running in a tiny container or MirageOS unikernel
 
-The compiled OCaml server strips down to `3.1 MB` with zero Node.js or shell packages at runtime:
+The compiled static Alpine/musl OCaml server strips down to `2.3 MB` (`3.36 MB` total `FROM scratch` image verified in Quartz CI) with zero Node.js, zero libc, and zero shell packages at runtime:
 
 ```bash
-# Multi-stage static musl -> FROM scratch micro-container (~3.8 MB)
+# Multi-stage static musl -> FROM scratch micro-container (CI-verified 3.36 MB)
 docker build -t quartz-pages-tiny .
 docker run --rm -p 8080:8080 quartz-pages-tiny
 
-# Or configure the MirageOS 4 Solo5 unikernel in mirage/
+# Or configure the MirageOS 4 Solo5 TCP unikernel in mirage/
 cd mirage && mirage configure -t hvt
 ```
 

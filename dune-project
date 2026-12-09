@@ -15,4 +15,4 @@
  (depends
   (ocaml (>= 4.13.0))
   (dune (>= 3.0))
-  (quartz (>= 4.4.0))))
+  (quartz (>= 4.4.1))))
