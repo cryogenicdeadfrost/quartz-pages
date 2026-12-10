@@ -11,12 +11,14 @@ let db = Db_driver.connect (Db_driver.Node_sqlite "quartz_pages_sandbox.db")
 let make_routes () : Router.route_def list =
   [
     Router.route ~title:"Overview" "/" Page_home.render;
+    Router.route ~title:"OCaml 101" "/ocaml-for-web" Page_ocaml.render;
     Router.route ~title:"Docs" "/docs" Page_docs.render;
     Router.route ~title:"Components" "/components" Page_components.render;
     Router.route ~title:"Charts & 3D" "/charts-3d" Page_graphics.render;
     Router.route ~title:"Backend & DB" "/backend" Page_backend.render;
-    Router.route ~title:"JS Adapters" "/adapters" Page_adapters.render;
+    Router.route ~title:"TinyVM & Plugs" "/adapters" Page_adapters.render;
     Router.route ~title:"Templates" "/playground" Page_playground.render;
+    Router.route ~title:"Contribute" "/contribute" Page_contribute.render;
   ]
 
 let json_of_rows (rows : Sql.row list) : Json.t =

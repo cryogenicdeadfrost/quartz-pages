@@ -12,12 +12,14 @@ let assert_true msg cond =
 let route_defs () : (string * string * (Router.params -> Dom.node)) list =
   [
     ("/", "Overview", Page_home.render);
+    ("/ocaml-for-web", "OCaml 101", Page_ocaml.render);
     ("/docs", "Docs", Page_docs.render);
     ("/components", "Components", Page_components.render);
     ("/charts-3d", "Charts & 3D", Page_graphics.render);
     ("/backend", "Backend & DB", Page_backend.render);
-    ("/adapters", "JS Adapters", Page_adapters.render);
+    ("/adapters", "TinyVM & Plugs", Page_adapters.render);
     ("/playground", "Playground", Page_playground.render);
+    ("/contribute", "Contribute", Page_contribute.render);
   ]
 
 let test_routes_and_a11y ~base_path =
@@ -134,8 +136,8 @@ let test_static_build () =
   Vite.run_vite_build ~out_dir:tmp_dir ~base_url:"https://cryogenicdeadfrost.github.io/quartz-pages"
     ~title:"Quartz Test" ~public_dir pages;
   let required = [
-    "index.html"; "docs.html"; "components.html"; "charts-3d.html";
-    "backend.html"; "adapters.html"; "playground.html";
+    "index.html"; "ocaml-for-web.html"; "docs.html"; "components.html"; "charts-3d.html";
+    "backend.html"; "adapters.html"; "playground.html"; "contribute.html";
     "404.html"; ".nojekyll"; "sitemap.xml"; "sw.js"; "sandbox-client.js"; "theme.css"; "favicon.svg";
   ] in
   List.iter
@@ -159,12 +161,14 @@ let test_static_build () =
   in
   let distinct_checks = [
     ("index.html", {|data-qp-active="home"|});
+    ("ocaml-for-web.html", {|data-qp-active="ocaml"|});
     ("docs.html", {|data-qp-active="docs"|});
     ("components.html", {|data-qp-active="components"|});
     ("charts-3d.html", {|data-qp-active="graphics"|});
     ("backend.html", {|data-qp-active="backend"|});
     ("adapters.html", {|data-qp-active="adapters"|});
     ("playground.html", {|data-qp-active="playground"|});
+    ("contribute.html", {|data-qp-active="contribute"|});
   ] in
   List.iter
     (fun (file, marker) ->
@@ -177,7 +181,7 @@ let test_static_build () =
 
 let test_docs_catalog () =
   let chs = Docs_catalog.chapters in
-  assert_true "docs catalog >= 14 chapters" (List.length chs >= 14);
+  assert_true "docs catalog >= 20 chapters" (List.length chs >= 20);
   List.iter
     (fun (ch : Docs_catalog.doc_chapter) ->
       assert_true ("doc chapter has sections: " ^ ch.id) (ch.sections <> []);
@@ -185,8 +189,8 @@ let test_docs_catalog () =
     chs;
   let json_str = Json.to_string (Docs_catalog.catalog_json ()) in
   assert_true "docs catalog json non-empty" (String.length json_str > 4000);
-  (* Verify v4.4.1 Quartz.Auth (nbf/iss/aud), Version, and OS CSPRNG are linked and functional *)
-  assert_true "Quartz.Version.current is 4.4.2" (Version.current = "4.4.2");
+  (* Verify v4.4.3 Quartz.Auth (nbf/iss/aud), Version, and OS CSPRNG are linked and functional *)
+  assert_true "Quartz.Version.current is 4.4.4" (Version.current = "4.4.4");
   let csprng = Unix_adapters.csprng_backend () in
   assert_true ("active OS CSPRNG: " ^ csprng)
     (List.mem csprng [ "win32-bcrypt"; "bsd-arc4random"; "linux-getrandom"; "posix-urandom" ]);

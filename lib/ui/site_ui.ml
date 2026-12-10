@@ -311,22 +311,22 @@ let command_palette_portal () : Dom.node =
                     (fun (it : Site_config.nav_item) ->
                       Dom.a
                         ~href:(Site_config.href it.path)
+                        ~class_:"qp-cmdk-row"
                         ~attrs:[ Dom.attr "data-qp-cmdk-item" (String.lowercase_ascii (it.label ^ " " ^ it.title)) ]
-                        ~style:Style.[ px 12; py 8; rounded_md; flex_row; justify_between; items_center; color Palette.slate_100; text_sm; no_underline ]
                         [
-                          span ~style:Style.[ bold ] [ text it.label ];
-                          span ~style:Style.[ text_xs; font_mono; color sea_green ] [ text it.path ];
+                          strong [ text it.label ];
+                          span ~class_:"qp-cmdk-tag" [ text it.path ];
                         ])
                     Site_config.nav_items)
                  @ List.map
                      (fun (ch : Docs_catalog.doc_chapter) ->
                        Dom.a
                          ~href:(Site_config.href ("/docs?ch=" ^ ch.id))
+                         ~class_:"qp-cmdk-doc"
                          ~attrs:[ Dom.attr "data-qp-cmdk-item" (String.lowercase_ascii ("docs " ^ ch.category ^ " " ^ ch.title ^ " " ^ ch.badge_txt)) ]
-                         ~style:Style.[ px 12; py 7; rounded_md; flex_row; justify_between; items_center; color Palette.slate_300; text_xs; no_underline ]
                          [
                            span [ text ("Docs · " ^ ch.title) ];
-                           span ~style:Style.[ font_mono; color cobalt_blue ] [ text ch.badge_txt ];
+                           span ~class_:"qp-cmdk-badge" [ text ch.badge_txt ];
                          ])
                      Docs_catalog.chapters);
             ];
@@ -442,9 +442,13 @@ let shell ?(wide = false) ~(active_id : string) (content : Dom.node) : Dom.node 
           ]
         [
           span [ text ("Quartz " ^ Site_config.quartz_version ^ " · Pure OCaml Full-Stack Web Framework") ];
-          span ~attrs:[ Dom.attr "data-qp-runtime-pill" "1" ]
-            ~style:Style.[ font_mono; color sea_green ]
-            [ text "Mode: Ready" ];
+          div ~style:Style.[ flex_row; flex_wrap; items_center; gap 14 ] [
+            Dom.a ~href:(Site_config.href "/ocaml-for-web") ~style:Style.[ color Palette.slate_300; no_underline ] [ text "OCaml 101" ];
+            Dom.a ~href:(Site_config.href "/contribute") ~style:Style.[ color sea_green; no_underline ] [ text "Contribute & Report Bugs" ];
+            span ~attrs:[ Dom.attr "data-qp-runtime-pill" "1" ]
+              ~style:Style.[ font_mono; color sea_green ]
+              [ text "Mode: Ready" ];
+          ];
         ];
       command_palette_portal ();
       Dom.div

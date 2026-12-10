@@ -13,6 +13,6 @@
  (name quartz_pages)
  (synopsis "Interactive documentation, UI playground, and full-stack sandbox website built with Quartz")
  (depends
-  (ocaml (>= 4.13.0))
+  (ocaml (>= 4.14.0))
   (dune (>= 3.0))
-  (quartz (>= 4.4.2))))
+  (quartz (>= 4.4.4))))

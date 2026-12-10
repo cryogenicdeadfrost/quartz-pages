@@ -1,23 +1,25 @@
 # quartz-pages
 
-Live docs, component demos, and an interactive sandbox for [Quartz](https://github.com/cryogenicdeadfrost/quartz) (`v4.4.2`), written in OCaml.
+Live docs, component demos, and an interactive sandbox for [Quartz](https://github.com/cryogenicdeadfrost/quartz) (`v4.4.4`), written in OCaml.
 
 Live site: https://cryogenicdeadfrost.github.io/quartz-pages/
 
 ## What's in here
 
 - `/` — overview, interactive cluster preview, and multi-renderer output tabs (TUI, HTML, Markdown, Scene JSON)
-- `/docs` — handbook chapters + live WCAG / APCA contrast checker
+- `/ocaml-for-web` — welcoming zero-ego OCaml 101 crash course for JS/TS/React devs + 3-file from-scratch walkthrough
+- `/docs` — 20-chapter engineering handbook + live WCAG / APCA contrast checker + direct GitHub doc-edit links
 - `/components` — UI components, palette swatches, WAI-ARIA tabs/accordion, error boundary, lazy loading, and `Ctrl+K` command palette
 - `/charts-3d` — pure SVG charts, RK4 spring physics, and WebGL2 / WebGPU 3D scenes
 - `/backend` — REST API & middleware tester (`GET`/`POST`/`PUT`/`DELETE`) + SQLite / IndexedDB `tasks` database
-- `/adapters` — HTML-to-OCaml and TypeScript `.d.ts`-to-OCaml translators, `esm.sh` widget mount, and Node worker call
+- `/adapters` — CI-verified `3.36 MB` `FROM scratch` micro-container, MirageOS TCP unikernel, HTML/TS translators, and NPM plugs
 - `/playground` — starter templates and snippet browser
+- `/contribute` — interactive pre-filled GitHub bug & doc-fix issue builder, contributing rules, and PR verification checklist
 
 ## Running locally
 
 ```bash
-opam pin add quartz git+https://github.com/cryogenicdeadfrost/quartz.git#v4.4.2 -y
+opam pin add quartz git+https://github.com/cryogenicdeadfrost/quartz.git#v4.4.4 -y
 opam exec -- dune build @all
 opam exec -- dune runtest --force
 

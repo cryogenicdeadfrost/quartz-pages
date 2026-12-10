@@ -119,7 +119,15 @@ let render _params =
             h1 ~style:Style.[ text_4xl; bold; color Palette.slate_50; m 0; mb 14 ] [ text first.title ];
             p ~style:Style.[ text_lg; color Palette.slate_300; m 0 ] (render_rich_prose first.lead);
             div ~style:Style.[ flex_col; gap 8 ] (List.map render_section first.sections);
-            div ~style:Style.[ flex_row; justify_end; mt 36; pt 20; border_t ~width:1 ~color:indigo_border () ] [
+            div ~style:Style.[ flex_row; flex_wrap; justify_between; items_center; gap 12; mt 36; pt 20; border_t ~width:1 ~color:indigo_border () ] [
+              div ~style:Style.[ flex_row; flex_wrap; gap 14; items_center ] [
+                Dom.a ~href:(Site_config.site_repo_url ^ "/edit/main/lib/core/docs_catalog.ml")
+                  ~style:Style.[ text_xs; color cobalt_blue; no_underline ]
+                  [ text "Edit this chapter on GitHub ->" ];
+                Dom.a ~href:(Site_config.href "/contribute")
+                  ~style:Style.[ text_xs; color Palette.slate_300; no_underline ]
+                  [ text "Report a doc bug" ];
+              ];
               Dom.button
                 ~attrs:[ Dom.attr "type" "button"; Dom.attr "data-qp-doc-nav" second.id ]
                 ~style:Style.[ px 16; py 10; rounded_lg; bg surface_card; color sea_green; border ~width:1 ~color:indigo_border (); text_sm; bold; cursor_pointer ]
@@ -172,8 +180,10 @@ let render _params =
             div ~style:Style.[ pt 14; mt 8; border_t ~width:1 ~color:indigo_border (); flex_col; gap 6 ] [
               span ~style:Style.[ text_xs; bold; color Palette.slate_400 ] [ text "RELEASE SPEC" ];
               span ~style:Style.[ text_xs; font_mono; color sea_green ] [ text ("Quartz " ^ Site_config.quartz_version) ];
-              span ~style:Style.[ text_xs; font_mono; color Palette.slate_400 ] [ text "OCaml >= 4.13 · 0 Deps" ];
-              Dom.a ~href:"#contrast-lab" ~style:Style.[ text_xs; color cobalt_blue; no_underline; pt 4 ] [ text "Contrast Lab ->" ];
+              span ~style:Style.[ text_xs; font_mono; color Palette.slate_400 ] [ text "OCaml >= 4.14 · 0 Deps" ];
+              Dom.a ~href:(Site_config.href "/ocaml-for-web") ~style:Style.[ text_xs; color sea_green; no_underline; pt 4 ] [ text "New to OCaml? Start here ->" ];
+              Dom.a ~href:(Site_config.href "/contribute") ~style:Style.[ text_xs; color cobalt_blue; no_underline ] [ text "Report Bug / Edit Docs ->" ];
+              Dom.a ~href:"#contrast-lab" ~style:Style.[ text_xs; color Palette.slate_300; no_underline ] [ text "Contrast Lab ->" ];
             ];
           ];
         ];

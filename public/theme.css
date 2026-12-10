@@ -508,3 +508,34 @@ pre { scrollbar-width: thin; scrollbar-color: #293352 #090b14; }
   [data-qp-reveal] { opacity: 1; transform: none; transition: none; }
   [data-q-spotlight="1"]:hover { transform: none; }
 }
+
+.qp-cmdk-row {
+  padding: 8px 12px;
+  border-radius: 6px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: #f1f5f9;
+  font-size: 13px;
+  text-decoration: none;
+}
+.qp-cmdk-doc {
+  padding: 7px 12px;
+  border-radius: 6px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: #cbd5e1;
+  font-size: 12px;
+  text-decoration: none;
+}
+.qp-cmdk-tag {
+  font-size: 11px;
+  font-family: var(--qp-font-mono);
+  color: #2dd4bf;
+}
+.qp-cmdk-badge {
+  font-size: 11px;
+  font-family: var(--qp-font-mono);
+  color: #60a5fa;
+}

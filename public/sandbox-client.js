@@ -66,7 +66,7 @@
 
   // Detect live OCaml server vs static GitHub Pages Service Worker
   if (isLiveServer) {
-    updateModePill("Mode: Live OCaml Server (v4.4.2)");
+    updateModePill("Mode: Live OCaml Server (v4.4.4)");
   } else if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register(SW_URL).then(() => {
       updateModePill("Mode: Static Pages (SW + IndexedDB)");
@@ -194,7 +194,10 @@
       return `<section id="${escapeHtml(s.anchor)}" style="display:flex;flex-direction:column;gap:8px;margin-top:32px"><h2 style="font-size:24px;font-weight:700;color:#f8fafc;margin:0 0 8px 0;padding-bottom:8px;border-bottom:1px solid #242c4c">${escapeHtml(s.heading)}</h2>${paras}${codeHtml}${apiHtml}${coHtml}</section>`;
     }).join("");
 
-    const navFoot = `<div style="display:flex;justify-content:space-between;gap:12px;margin-top:36px;padding-top:20px;border-top:1px solid #242c4c">${prev ? `<button type="button" data-qp-doc-nav="${escapeHtml(prev.id)}" style="padding:10px 14px;border-radius:8px;background:#101426;color:#cbd5e1;border:1px solid #242c4c;font-size:13px;font-weight:600;cursor:pointer"><- ${escapeHtml(prev.title)}</button>` : "<span></span>"}${next ? `<button type="button" data-qp-doc-nav="${escapeHtml(next.id)}" style="padding:10px 14px;border-radius:8px;background:#101426;color:#2dd4bf;border:1px solid #242c4c;font-size:13px;font-weight:600;cursor:pointer">Next: ${escapeHtml(next.title)} -></button>` : ""}</div>`;
+    const contribBase = (BASE_PATH || "") + "/contribute";
+    const issueUrl = `https://github.com/cryogenicdeadfrost/quartz-pages/issues/new?title=${encodeURIComponent("[docs] " + ch.title)}&labels=documentation&body=${encodeURIComponent("Chapter: `/docs?ch=" + ch.id + "`\n\nWhat should be clearer or fixed:\n")}`;
+    const editRow = `<div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-top:24px;padding-top:16px;border-top:1px solid #242c4c;font-size:12px"><a href="https://github.com/cryogenicdeadfrost/quartz-pages/edit/main/lib/core/docs_catalog.ml" style="color:#60a5fa;text-decoration:none">Edit this chapter on GitHub -></a><a href="${issueUrl}" target="_blank" rel="noopener" style="color:#2dd4bf;text-decoration:none">Report doc bug for "${escapeHtml(ch.title)}"</a><a href="${contribBase}" style="color:#cbd5e1;text-decoration:none">Contributing Rules</a></div>`;
+    const navFoot = `${editRow}<div style="display:flex;justify-content:space-between;gap:12px;margin-top:16px">${prev ? `<button type="button" data-qp-doc-nav="${escapeHtml(prev.id)}" style="padding:10px 14px;border-radius:8px;background:#101426;color:#cbd5e1;border:1px solid #242c4c;font-size:13px;font-weight:600;cursor:pointer"><- ${escapeHtml(prev.title)}</button>` : "<span></span>"}${next ? `<button type="button" data-qp-doc-nav="${escapeHtml(next.id)}" style="padding:10px 14px;border-radius:8px;background:#101426;color:#2dd4bf;border:1px solid #242c4c;font-size:13px;font-weight:600;cursor:pointer">Next: ${escapeHtml(next.title)} -></button>` : ""}</div>`;
 
     withTransition(() => {
       bodyEl.innerHTML = `<div style="display:flex;align-items:center;gap:10px;margin-bottom:10px"><span style="display:inline-block;padding:2px 10px;border-radius:9999px;font-size:12px;font-weight:600;color:#2dd4bf;background:rgba(45,212,191,0.12);border:1px solid #14b8a6">${escapeHtml(ch.badge)}</span><span style="font-size:12px;font-family:var(--qp-font-mono);color:#94a3b8">${escapeHtml(ch.category)}</span></div><h1 style="font-size:clamp(1.9rem,3vw,2.6rem);font-weight:700;color:#f8fafc;margin:0 0 14px 0">${escapeHtml(ch.title)}</h1><p style="font-size:16px;color:#cbd5e1;margin:0">${renderRichProseHtml(ch.lead)}</p>${secHtml}${navFoot}`;
@@ -219,7 +222,7 @@
     const qpCh = new URLSearchParams(window.location.search).get("ch") || "";
     const hashId = (window.location.hash || "").replace(/^#/, "");
     const targetCh = qpCh || hashId;
-    if (targetCh && targetCh !== "introduction" && targetCh !== "contrast-lab") {
+    if (targetCh && targetCh !== "ocaml-crash-course" && targetCh !== "contrast-lab") {
       loadDocsCatalog().then((chs) => { if (chs) renderDocChapter(chs, targetCh, false); });
     }
   }
@@ -553,7 +556,7 @@
       return { status: 401, body: { ok: false, error: "Unauthorized: Bearer token missing", trace } };
     }
     if (path.endsWith("/health")) {
-      return { status: 200, body: { ok: true, runtime: "browser-sandbox-v4.4.2", trace } };
+      return { status: 200, body: { ok: true, runtime: "browser-sandbox-v4.4.4", trace } };
     }
     let rows = loadLocalTasks();
     if (path.endsWith("/tasks") && method === "POST") {
@@ -744,7 +747,7 @@
     }
 
     if (ev.target.closest("[data-qp-run-node]")) {
-      const inp = (document.getElementById("qp-node-input") || {}).value || "quartz-v4.4.2";
+      const inp = (document.getElementById("qp-node-input") || {}).value || "quartz-v4.4.4";
       const out = document.querySelector("[data-qp-node-out]");
       if (!out) return;
       showToast("Executed Worker SHA-256 call");
@@ -764,6 +767,29 @@
           response: { ok: true, sha256: hex }
         }, null, 2);
       }
+    }
+
+    // 9. Contribute Page: Pre-filled GitHub Bug & Docs Issue Launcher
+    if (ev.target.closest("[data-qp-open-issue]") || ev.target.closest("[data-qp-copy-issue]")) {
+      const repo = (document.getElementById("qp-issue-repo") || {}).value || "quartz";
+      const kind = (document.getElementById("qp-issue-kind") || {}).value || "bug";
+      const rawTitle = ((document.getElementById("qp-issue-title") || {}).value || "").trim();
+      const area = ((document.getElementById("qp-issue-area") || {}).value || "").trim() || "General";
+      const details = ((document.getElementById("qp-issue-body") || {}).value || "").trim() || "(Add steps to reproduce or suggested doc update here)";
+      const prefix = kind === "docs" ? "[docs]" : kind === "feature" ? "[feat]" : kind === "security" ? "[security]" : "[bug]";
+      const title = rawTitle ? `${prefix} ${rawTitle}` : `${prefix} ${area}`;
+      const label = kind === "docs" ? "documentation" : kind === "feature" ? "enhancement" : "bug";
+      const md = `### Area / Module\n${area}\n\n### Details / Reproduction\n${details}\n\n### Environment\n- Quartz version: v4.4.4\n- Submitted via: quartz-pages /contribute\n`;
+      if (ev.target.closest("[data-qp-copy-issue]")) {
+        if (navigator.clipboard) navigator.clipboard.writeText(`# ${title}\n\n${md}`).catch(() => {});
+        showToast("Copied formatted issue Markdown");
+      } else {
+        const repoSlug = repo === "quartz-pages" ? "cryogenicdeadfrost/quartz-pages" : "cryogenicdeadfrost/quartz";
+        const ghUrl = `https://github.com/${repoSlug}/issues/new?title=${encodeURIComponent(title)}&labels=${encodeURIComponent(label)}&body=${encodeURIComponent(md)}`;
+        window.open(ghUrl, "_blank", "noopener");
+        showToast("Opened pre-filled GitHub issue");
+      }
+      return;
     }
   });
 })();

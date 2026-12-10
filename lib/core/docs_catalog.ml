@@ -1,4 +1,4 @@
-(* lib/core/docs_catalog.ml — Deep 14-Chapter Engineering Handbook for Quartz v4.4.2
+(* lib/core/docs_catalog.ml — Deep 20-Chapter Engineering Handbook for Quartz v4.4.4
    Structured like Nuxt / NestJS / SolidJS docs: categories, prose, API tables,
    runnable OCaml examples, and semantic callouts. Exported to api/docs.json. *)
 
@@ -37,6 +37,83 @@ type doc_chapter = {
 }
 
 let chapters : doc_chapter list = [
+  {
+    id = "ocaml-crash-course";
+    category = "Getting Started";
+    title = "OCaml Crash Course for Web Devs";
+    badge_txt = "OCaml 101";
+    lead = "Never touched OCaml before? No problem. If you know TypeScript or React, you can read and ship Quartz apps in about ten minutes—with zero null crashes and sub-second builds.";
+    sections = [
+      {
+        heading = "Values, Functions & Pipelines (|>)";
+        anchor = "ocaml-pipes";
+        paragraphs = [
+          "In OCaml, `let` binds immutable values and functions—no `var`, no `this` binding surprises, and no `return` keyword (the last expression is the return value). Type inference figures out every type automatically without forcing verbose annotations.";
+          "The pipe operator `|>` passes the value on the left as the last argument to the function on the right, making data transformations read cleanly from top to bottom."
+        ];
+        code_title = Some "OCaml essentials for JS/TS developers";
+        code_lang = "ocaml";
+        code = Some
+{|(* Immutable bindings & inferred function types *)
+let site_name = "Quartz"
+let add a b = a + b
+
+(* Labeled (~) and optional (?) args replace giant config objects *)
+let make_url ?(https = true) ~host path =
+  (if https then "https://" else "http://") ^ host ^ path
+
+(* Left-to-right data pipelines *)
+let active_names users =
+  users
+  |> List.filter (fun (_, active) -> active)
+  |> List.map fst|};
+        api_rows = [
+          { symbol = "let x = ... in"; signature = "Local binding"; desc = "Immutable scoped binding; never accidentally mutated across closures" };
+          { symbol = "|>"; signature = "'a -> ('a -> 'b) -> 'b"; desc = "Pipe operator chaining list, string, and response transforms cleanly" };
+          { symbol = "~label / ?opt"; signature = "Named & optional args"; desc = "Self-documenting function parameters with compile-time checking" };
+          { symbol = "ref / ! / :="; signature = "Explicit mutable cell"; desc = "Mutation is explicit and local; reactive UI uses Quartz `Signal` instead" };
+        ];
+        callout = Some {
+          kind = "tip";
+          title = "Semicolons vs Lists";
+          body = "OCaml list elements are separated by semicolons `[ 1; 2; 3 ]`, while commas create tuples `(1, \"ok\")`. If the compiler complains about a tuple inside a list, you wrote a comma where a semicolon belonged—happens to everyone on day one.";
+        };
+      };
+      {
+        heading = "No null, No undefined: Option, Result & Pattern Matching";
+        anchor = "ocaml-matching";
+        paragraphs = [
+          "OCaml has no `null` or `undefined`. Missing values use `'a option` (`Some v | None`), and fallible operations use `('ok, 'err) result` (`Ok v | Error msg`).";
+          "Pattern matching (`match ... with`) is exhaustive: if you add a new variant case to a state machine or route enum, the compiler immediately highlights every file you need to update."
+        ];
+        code_title = Some "Exhaustive pattern matching on state & errors";
+        code_lang = "ocaml";
+        code = Some
+{|type auth_state =
+  | Guest
+  | Signed_in of { user_id : string; role : string }
+
+let greeting = function
+  | Guest -> "Welcome! Sign in to continue."
+  | Signed_in { user_id; role } -> Printf.sprintf "Hey %s (%s)" user_id role
+
+let parse_port raw =
+  match int_of_string_opt raw with
+  | Some p when p > 0 && p < 65536 -> Ok p
+  | _ -> Error ("Invalid TCP port: " ^ raw)|};
+        api_rows = [
+          { symbol = "Some x | None"; signature = "'a option"; desc = "Compiler-enforced nullable handling (zero TypeError crashes)" };
+          { symbol = "Ok x | Error e"; signature = "('a, 'b) result"; desc = "Explicit typed error propagation for SQL, JWT, and Fetch calls" };
+          { symbol = "match x with"; signature = "Exhaustive branching"; desc = "Destructures records, lists, and variants safely at compile time" };
+        ];
+        callout = Some {
+          kind = "note";
+          title = "One Module per File";
+          body = "Every `.ml` file automatically defines a module (e.g. `page_home.ml` becomes `Page_home`). Optional `.mli` files define the public interface—like TypeScript `.d.ts` files checked directly by the compiler.";
+        };
+      };
+    ];
+  };
   {
     id = "introduction";
     category = "Getting Started";
@@ -88,7 +165,7 @@ let page _params =
         code_lang = "text";
         code = Some
 {|my_app/
-├── dune-project          # pins ocaml >= 4.13, dune >= 3.0, quartz >= 4.4.2
+├── dune-project          # pins ocaml >= 4.14, dune >= 3.0, quartz >= 4.4.4
 ├── lib/
 │   ├── core/             # pure schemas, state, SQL queries (no Unix deps)
 │   ├── ui/               # shared layout shell, typography, reusable cards
@@ -106,18 +183,18 @@ let page _params =
     category = "Getting Started";
     title = "Installation & Scaffolding";
     badge_txt = "CLI";
-    lead = "Pin Quartz v4.4.2 directly from GitHub with opam and scaffold a working app from 6 built-in templates in under 30 seconds.";
+    lead = "Pin Quartz v4.4.4 directly from GitHub with opam and scaffold a working app from 6 built-in templates in under 30 seconds.";
     sections = [
       {
         heading = "Pinning & Building";
         anchor = "pinning";
         paragraphs = [
-          "Quartz has zero mandatory third-party opam dependencies beyond Dune and OCaml >= 4.13. Pin the release tag cleanly so CI and local switches stay deterministic.";
+          "Quartz has zero mandatory third-party opam dependencies beyond Dune and OCaml >= 4.14. Pin the release tag cleanly so CI and local switches stay deterministic.";
         ];
         code_title = Some "Terminal";
         code_lang = "bash";
         code = Some
-{|opam pin add quartz git+https://github.com/cryogenicdeadfrost/quartz.git#v4.4.2 -y
+{|opam pin add quartz git+https://github.com/cryogenicdeadfrost/quartz.git#v4.4.4 -y
 opam exec -- dune exec quartz -- templates
 opam exec -- dune exec quartz -- create fullstack-saas ./my-app
 cd my-app && opam exec -- dune build @all && opam exec -- dune runtest|};
@@ -147,7 +224,7 @@ cd my-app && opam exec -- dune build @all && opam exec -- dune runtest|};
 {|open Quartz
 
 let app = App.create ~title:"Acme Control Plane" ~routes:[
-  route ~title:"Home" "/" (fun _ -> h1 [ text "Hello Quartz v4.4.2" ]);
+  route ~title:"Home" "/" (fun _ -> h1 [ text "Hello Quartz v4.4.4" ]);
 ] ()
 
 let () =
@@ -170,7 +247,7 @@ let () =
         callout = Some {
           kind = "tip";
           title = "CI Reproducibility";
-          body = "Commit your `dune-project` and pin `quartz` to a tagged release (`#v4.4.2`) in GitHub Actions so builds never drift across branches.";
+          body = "Commit your `dune-project` and pin `quartz` to a tagged release (`#v4.4.4`) in GitHub Actions so builds never drift across branches.";
         };
       };
     ];
@@ -688,7 +765,7 @@ let () =
   ]);
   ignore (Db_driver.exec db
     (Sql.q "INSERT INTO tasks (title, status) VALUES (?, ?)"
-      [ Sql.Text "Ship v4.4.2"; Sql.Text "done" ]))
+      [ Sql.Text "Ship v4.4.4"; Sql.Text "done" ]))
 
 let active () =
   Db_driver.query db
@@ -796,7 +873,7 @@ let required_scopes = [ "read"; "write"; "deploy" ]
 let user_scopes = [ "read"; "deploy" ]
 let missing = Set_ops.difference required_scopes user_scopes
 
-let safe_pattern = Regex_util.escape "v4.4.2 (stable)"
+let safe_pattern = Regex_util.escape "v4.4.4 (stable)"
 
 let bus : string Emitter.t = Emitter.create ()
 let _off = Emitter.on bus (fun msg -> Printf.printf "Event: %s\n" msg)
@@ -945,7 +1022,7 @@ jobs:
       - uses: ocaml/setup-ocaml@v3
         with:
           ocaml-compiler: 5.2.x
-      - run: opam pin add quartz git+https://github.com/cryogenicdeadfrost/quartz.git#v4.4.2 -y
+      - run: opam pin add quartz git+https://github.com/cryogenicdeadfrost/quartz.git#v4.4.4 -y
       - run: opam exec -- dune build @all && opam exec -- dune runtest
       - run: opam exec -- dune exec quartz_pages -- check
       - run: opam exec -- dune exec quartz_pages -- export dist_site --base-path /quartz-pages|};
@@ -1047,14 +1124,14 @@ let handle_tcp_frame app raw_bytes =
     id = "auth-desktop-mobile";
     category = "Tooling & Deployment";
     title = "Auth, Native Desktop & Mobile Apps";
-    badge_txt = "v4.4.2";
+    badge_txt = "v4.4.4";
     lead = "Native OS CSPRNG (BCryptGenRandom / getrandom / arc4random_buf), hardened PBKDF2/JWT/PKCE auth, single-exe desktop bundling, and offline-first mobile PWAs or Capacitor bundles.";
     sections = [
       {
         heading = "OS CSPRNG, PBKDF2 Passwords, HS256 JWT & OAuth2 PKCE";
         anchor = "quartz-auth";
         paragraphs = [
-          "Quartz `v4.4.2` backs `Crypto_util.random_bytes` with a native C stub (`quartz_csprng_stubs.c`) calling `BCryptGenRandom` on Windows, `arc4random_buf` on macOS/BSD, and `SYS_getrandom` on Linux. Passwords hash with PBKDF2-HMAC-SHA256 (default `100,000` iterations) and constant-time verification.";
+          "Quartz `v4.4.4` backs `Crypto_util.random_bytes` with a native C stub (`quartz_csprng_stubs.c`) calling `BCryptGenRandom` on Windows, `arc4random_buf` on macOS/BSD, and `SYS_getrandom` on Linux. Passwords hash with PBKDF2-HMAC-SHA256 (default `100,000` iterations) and constant-time verification.";
           "For stateless APIs or cookie sessions, sign RFC 7519 HS256 tokens via `Auth.sign_jwt` with `exp`, `nbf`, `iss`, and `aud` claims, attach them via `Auth.set_auth_cookie` (`HttpOnly; SameSite=Lax`), and protect sub-routers with `Auth.require_jwt` (which validates Bearer headers or cookies and injects `x-quartz-sub`).";
         ];
         code_title = Some "Hardened login, HS256 JWT (exp/nbf/iss/aud), and OAuth2 PKCE";
@@ -1128,6 +1205,210 @@ opam exec -- dune exec quartz -- deploy mobile ./mobile|};
           kind = "tip";
           title = "Same Core Across Every Form Factor";
           body = "Desktop runs your local OCaml binary over loopback (with optional `--bundle` embedded assets), Mobile wraps your static bundle + offline Service Worker in Capacitor, and Cloud runs the same binary in a `3.36 MB` `FROM scratch` container or MirageOS.";
+        };
+      };
+    ];
+  };
+  {
+    id = "realtime-ws-sse";
+    category = "Backend & Data";
+    title = "WebSockets, SSE & PubSub Rooms";
+    badge_txt = "Realtime";
+    lead = "Push live updates without external brokers using RFC 6455 WebSocket topic rooms, Server-Sent Events streams (`/__quartz_sse`), and the in-process `Pubsub` bus.";
+    sections = [
+      {
+        heading = "Topic PubSub & Server-Sent Events";
+        anchor = "pubsub-sse";
+        paragraphs = [
+          "Publish structured events anywhere in your server with `Pubsub.publish ~topic payload`. Clients subscribing to `/__quartz_sse?topic=deploys` receive automatic SSE frames (`id:`, `event:`, `data:`) with periodic `: keepalive` heartbeats.";
+          "Because `Pubsub` lives in `quartz.core`, the exact same topic bus powers unit tests, LiveView updates, and multi-client dashboards."
+        ];
+        code_title = Some "Publishing SSE events and managing WebSocket rooms";
+        code_lang = "ocaml";
+        code = Some
+{|open Quartz
+
+(* Broadcast to SSE subscribers listening on /__quartz_sse?topic=deploys *)
+let notify_deploy region =
+  ignore (Pubsub.publish ~topic:"deploys" ("Rolled out " ^ region))
+
+(* RFC 6455 WebSocket rooms: broadcast to everyone in a room except sender *)
+let relay_chat ~room ~sender_id msg =
+  ignore (Websocket.Rooms.broadcast ~room ~except_conn_id:sender_id msg)|};
+        api_rows = [
+          { symbol = "Pubsub.publish"; signature = "~topic:string -> string -> event"; desc = "Publishes an event to SSE streams and recent event ring buffer" };
+          { symbol = "Pubsub.format_sse_frame"; signature = "event -> string"; desc = "Serializes a spec-compliant `text/event-stream` wire frame" };
+          { symbol = "Websocket.Rooms.join / broadcast"; signature = "~room ~conn_id"; desc = "Manages RFC 6455 room membership and fan-out messaging" };
+          { symbol = "Websocket.decode_frame / text_frame"; signature = "RFC 6455 codec"; desc = "Pure-OCaml WebSocket masking, ping/pong, and close frame codec" };
+        ];
+        callout = None;
+      };
+    ];
+  };
+  {
+    id = "forms-uploads-security";
+    category = "Backend & Data";
+    title = "Forms, Uploads & Security Hardening";
+    badge_txt = "Security";
+    lead = "Composable form validators, zero-JS anti-spam honeypots, RFC 7578 multipart upload parsing with magic-byte MIME sniffing, and hardened HTTP server defaults.";
+    sections = [
+      {
+        heading = "Declarative Forms & Server Validation";
+        anchor = "forms-validation";
+        paragraphs = [
+          "Compose pure validators with `Form.chain` (`non_empty`, `email`, `min_len`, `int_range`, `pattern`) for both reactive UI inputs (`Form.create_field` + `Form.view_input`) and server-side POST bodies (`Form.validate_params`).";
+          "Drop `Form.honeypot ()` into any public form and verify with `Form.check_honeypot` to reject automated bots with zero CAPTCHA friction."
+        ];
+        code_title = Some "Validated fields, multipart uploads, and hardened server config";
+        code_lang = "ocaml";
+        code = Some
+{|open Quartz
+
+let email_field =
+  Form.create_field
+    (Form.chain (Form.non_empty ~msg:"Email required") (Form.email ~msg:"Invalid email"))
+
+let handle_upload (req : Middleware.req) =
+  match Middleware.header_opt "content-type" req with
+  | Some ct ->
+    let parts = Multipart.parse ~content_type:ct req.body in
+    let safe_imgs =
+      List.filter (fun (p : Multipart.part) ->
+        Multipart.sniff_mime p.data = "image/png" || Multipart.sniff_mime p.data = "image/jpeg")
+        parts
+    in
+    Middleware.json_res (Json.obj [ ("accepted", Json.int (List.length safe_imgs)) ])
+  | None -> Middleware.bad_request "Missing Content-Type"
+
+(* Bind strictly to loopback behind Caddy/Nginx, enforce Secure cookies & 5 MB cap *)
+let start app =
+  run_browser ~host:"127.0.0.1" ~port:8080 ~secure_cookies:true
+    ~max_request_bytes:(5 * 1024 * 1024) app|};
+        api_rows = [
+          { symbol = "Form.create_field / view_input"; signature = "Reactive validated input"; desc = "Binds signals, touched state, and inline error rendering" };
+          { symbol = "Form.honeypot / check_honeypot"; signature = "Zero-JS spam trap"; desc = "Catches automated form bots without external CAPTCHA scripts" };
+          { symbol = "Multipart.parse / sniff_mime"; signature = "RFC 7578 + magic bytes"; desc = "Parses file uploads and validates true binary headers (PNG/JPEG/PDF)" };
+          { symbol = "Server.run_browser ~host ~max_request_bytes"; signature = "Hardened socket server"; desc = "Loopback binding, body caps, and URL/backslash traversal defense" };
+        ];
+        callout = Some {
+          kind = "important";
+          title = "Never Trust Uploaded Extensions";
+          body = "Always inspect `Multipart.sniff_mime part.data` rather than `part.filename` before storing or serving user-uploaded files.";
+        };
+      };
+    ];
+  };
+  {
+    id = "custom-renderers";
+    category = "Tooling & Deployment";
+    title = "Custom Renderers: TUI, Canvas2D & JSON";
+    badge_txt = "Multi-Target";
+    lead = "Because `Quartz.Dom.node` is a pure OCaml AST, the exact same UI compiles to HTML5, Flexbox ANSI Terminal UI, Markdown for LLMs, Canvas2D draw lists, or custom backends.";
+    sections = [
+      {
+        heading = "Compiling One Component to Five Outputs";
+        anchor = "custom-backends";
+        paragraphs = [
+          "Use built-in renderers (`render_html`, `render_tui`, `render_markdown`, `render_canvas2d`, `render_json_scene`) or plug your own target into `Custom_renderer.Make`.";
+          "This makes CLI dashboards, documentation exporters, email generators, and mobile scene graphs share one type-checked component tree."
+        ];
+        code_title = Some "Rendering one view across HTML, ANSI TUI, Markdown & Canvas2D";
+        code_lang = "ocaml";
+        code = Some
+{|open Quartz
+
+let card_view () =
+  div ~style:Style.[ p 16; rounded_lg; bg Palette.slate_900 ] [
+    h2 [ text "Cluster Status" ];
+    badge ~variant:Success "HEALTHY";
+  ]
+
+let () =
+  let node = card_view () in
+  let _html = render_html node in
+  let _tui  = render_tui ~width:72 node in
+  let _md   = render_markdown node in
+  let _c2d  = render_canvas2d ~width:800 ~height:400 node in
+  let _json = render_json_scene node in
+  ()|};
+        api_rows = [
+          { symbol = "render_tui"; signature = "?width ?height -> Dom.node -> string"; desc = "Flexbox ANSI terminal renderer for interactive CLIs" };
+          { symbol = "render_markdown"; signature = "Dom.node -> string"; desc = "Clean Markdown emitter powering `llms.txt` and docs pipelines" };
+          { symbol = "render_canvas2d"; signature = "~width ~height -> Dom.node -> string"; desc = "Emits JSON 2D canvas draw-call buffers for GPU/custom paint" };
+          { symbol = "Custom_renderer.Make"; signature = "Functor"; desc = "Implement your own PDF, native GUI, or email renderer over Dom.node" };
+        ];
+        callout = None;
+      };
+    ];
+  };
+  {
+    id = "testing-ops";
+    category = "Tooling & Deployment";
+    title = "Testing, Inspector & Production Ops";
+    badge_txt = "Ops + QA";
+    lead = "Run sub-millisecond DOM/SQL/Auth tests in `dune runtest`, inspect live routes at `/__quartz/inspector`, supervise rebuilds with `quartz dev --watch`, and drain cleanly on `SIGTERM`.";
+    sections = [
+      {
+        heading = "Unit Testing Views & Live Operations";
+        anchor = "testing-and-ops";
+        paragraphs = [
+          "Because `Dom.query_selector`, `Dom.diagnose`, `Auth`, `Router.audit_routes`, and `Sql.Embedded` run in pure OCaml, your entire test suite executes in milliseconds with zero browser startup overhead.";
+          "In development, `quartz dev --watch` supervises your compiled binary—rebuilding via `dune build`, restarting the server PID on `.ml` changes, and live-reloading static `public/` assets without a restart. In production, `/healthz`, `/readyz`, `/__quartz/inspector`, and `on_shutdown` give container orchestrators clean observability and graceful drain."
+        ];
+        code_title = Some "Testing DOM, Contrast, Auth & graceful shutdown";
+        code_lang = "ocaml";
+        code = Some
+{|open Quartz
+
+let test_home_page () =
+  let node = div [ h1 ~id:"hero" [ text "Quartz" ] ] in
+  assert (Dom.query_selector "#hero" node <> None);
+  let diag = Dom.diagnose node in
+  assert (diag.a11y_warnings = [] && diag.contrast_warnings = [])
+
+let () =
+  set_readiness_check (fun () -> Ok ());
+  on_shutdown (fun () -> Printf.printf "Drained connections cleanly\n%!")|};
+        api_rows = [
+          { symbol = "quartz dev --watch"; signature = "Process supervisor"; desc = "Rebuilds, restarts server PID on code edits, and triggers browser reload" };
+          { symbol = "/__quartz/inspector"; signature = "HTML / JSON endpoint"; desc = "Live uptime, request count, routes, ISR stats, events, and access logs" };
+          { symbol = "dune build -p quartz @doc"; signature = "odoc verification"; desc = "Builds API docs from `.mli` interfaces across Linux, macOS & Windows" };
+        ];
+        callout = None;
+      };
+    ];
+  };
+  {
+    id = "contributing-internals";
+    category = "Tooling & Deployment";
+    title = "Architecture Internals & Contributing";
+    badge_txt = "Contributing";
+    lead = "Understand the exact package dependency DAG (`core -> runtime -> facade`), follow our 6 no-BS contribution rules, and submit bug fixes or docs PRs straight from GitHub.";
+    sections = [
+      {
+        heading = "Package Graph & Pull Request Rules";
+        anchor = "package-dag";
+        paragraphs = [
+          "Quartz is structured as a strict directed acyclic graph: `quartz.core` (pure stdlib, 0 Unix deps) sits at the bottom; `quartz.unix`, `quartz.browser`, `quartz.edge`, `quartz.mirage`, and `quartz.vercel` implement runtime adapters; and `quartz` (`lib/facade/quartz.ml`) re-exports everything ergonomically.";
+          "Before opening a PR: keep `quartz.core` 100% Unix-free, add real tests in `test/`, never ship placeholder stubs or fake telemetry, run `dune build -p quartz @install @doc && dune runtest --force && opam lint quartz.opam`, and for `quartz-pages` verify `dune exec quartz_pages -- check` passes with 0 warnings and `<= 64 kB` per route."
+        ];
+        code_title = Some "Cloning and verifying both repositories locally";
+        code_lang = "bash";
+        code = Some
+{|git clone https://github.com/cryogenicdeadfrost/quartz.git
+cd quartz && opam install . --deps-only --with-test --with-doc -y
+opam exec -- dune build -p quartz @install @doc && opam exec -- dune runtest --force
+opam lint quartz.opam|};
+        api_rows = [
+          { symbol = "lib/core/"; signature = "quartz.core"; desc = "Pure stdlib only — zero Unix, Threads, or third-party deps" };
+          { symbol = "lib/runtime/unix/"; signature = "quartz.unix"; desc = "OS CSPRNG C stub, HTTP/WS/SSE server, SQLite/PG drivers, Desktop, Vite" };
+          { symbol = "lib/adapters/"; signature = "depopts adapters"; desc = "Optional bridges for Lwt, Logs, Yojson, Uutf/Uucp, and Re" };
+          { symbol = "/contribute"; signature = "Interactive launcher"; desc = "Use the Contribute page to file pre-filled bug or docs issues in seconds" };
+        ];
+        callout = Some {
+          kind = "tip";
+          title = "Spot a Typo or Missing Recipe?";
+          body = "Use the Edit on GitHub link at the bottom of any chapter or visit the Contribute page to open a pre-filled bug/docs issue in one click.";
         };
       };
     ];

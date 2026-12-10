@@ -9,9 +9,9 @@ license: "MIT"
 homepage: "https://github.com/cryogenicdeadfrost/quartz-pages"
 bug-reports: "https://github.com/cryogenicdeadfrost/quartz-pages/issues"
 depends: [
-  "ocaml" {>= "4.13.0"}
+  "ocaml" {>= "4.14.0"}
   "dune" {>= "3.0" & >= "3.0"}
-  "quartz" {>= "4.4.2"}
+  "quartz" {>= "4.4.4"}
   "odoc" {with-doc}
 ]
 build: [
