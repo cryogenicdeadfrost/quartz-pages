@@ -189,8 +189,8 @@ let test_docs_catalog () =
     chs;
   let json_str = Json.to_string (Docs_catalog.catalog_json ()) in
   assert_true "docs catalog json non-empty" (String.length json_str > 4000);
-  (* Verify v4.4.3 Quartz.Auth (nbf/iss/aud), Version, and OS CSPRNG are linked and functional *)
-  assert_true "Quartz.Version.current is 4.4.4" (Version.current = "4.4.4");
+  (* Verify v4.4.4.4 Quartz.Auth (nbf/iss/aud), Version, and OS CSPRNG are linked and functional *)
+  assert_true "Quartz.Version.current is 4.4.4.4" (Version.current = "4.4.4.4");
   let csprng = Unix_adapters.csprng_backend () in
   assert_true ("active OS CSPRNG: " ^ csprng)
     (List.mem csprng [ "win32-bcrypt"; "bsd-arc4random"; "linux-getrandom"; "posix-urandom" ]);

@@ -1,4 +1,4 @@
-/* public/sw.js — IndexedDB-Persisted Service Worker Sandbox (Quartz v4.3.0)
+/* public/sw.js — IndexedDB-Persisted Service Worker Sandbox (Quartz v4.4.4.4)
    Intercepts /sandbox-api/* on static GitHub Pages with real CORS, token-bucket
    rate limiting (429), CSRF, Bearer auth (401), ETag 304, GET/POST/PUT/DELETE,
    and durable IndexedDB storage across worker restarts. */
@@ -119,7 +119,7 @@ self.addEventListener("fetch", (event) => {
     const headers = new Headers({
       "content-type": "application/json",
       "x-request-id": reqId,
-      "x-quartz-runtime": "static-sw-indexeddb-v4.4.4"
+      "x-quartz-runtime": "static-sw-indexeddb-v4.4.4.4"
     });
 
     if (hasMw("cors")) {
@@ -177,7 +177,7 @@ self.addEventListener("fetch", (event) => {
     let tasks = await readAllTasks();
 
     if (subPath === "/sandbox-api/health") {
-      payload = { ok: true, runtime: "quartz-static-sw-v4.4.4", storage: "IndexedDB (persistent)", trace };
+      payload = { ok: true, runtime: "quartz-static-sw-v4.4.4.4", storage: "IndexedDB (persistent)", trace };
     } else if (subPath === "/sandbox-api/admin/metrics") {
       payload = { ok: true, rowsInIndexedDb: tasks.length, requestsServed: reqSeq, trace };
     } else if (subPath === "/sandbox-api/tasks" && meth === "GET") {
@@ -216,10 +216,10 @@ self.addEventListener("fetch", (event) => {
       payload = { ok: true, driver: "indexeddb_sw", reset: true, count: tasks.length, rows: tasks, trace };
     } else if (subPath === "/sandbox-api/node-plug" && meth === "POST") {
       const parsed = parseBody(await event.request.text());
-      const data = new TextEncoder().encode(String(parsed.input || "quartz-v4.4.4"));
+      const data = new TextEncoder().encode(String(parsed.input || "quartz-v4.4.4.4"));
       const digest = await crypto.subtle.digest("SHA-256", data);
       const hex = Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, "0")).join("");
-      payload = { ok: true, sha256: hex, worker: "webcrypto-sw-v4.4.4", trace };
+      payload = { ok: true, sha256: hex, worker: "webcrypto-sw-v4.4.4.4", trace };
     } else {
       status = 404;
       payload = { ok: false, error: "Route not matched: " + meth + " " + subPath, trace };

@@ -1,4 +1,4 @@
-(* bin/main.ml — Quartz v4.3.0 Dual-Runtime CLI (`serve`, `check`, `export`)
+(* bin/main.ml — Quartz v4.4.4.4 Dual-Runtime CLI (`serve`, `check`, `export`)
    Uses native Router.set_base_path, Express-style Api_router (GET/POST/PUT/DELETE),
    Middleware.error_handler, live Import_html/Import_dts endpoints, and strict <= 64 kB checks. *)
 

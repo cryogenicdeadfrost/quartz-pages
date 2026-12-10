@@ -128,7 +128,7 @@ let dockerfile_source =
 {|FROM ocaml/opam:alpine-3.20-ocaml-5.2 AS builder
 WORKDIR /app
 RUN sudo apk add --no-cache musl-dev
-RUN opam pin add quartz git+https://github.com/cryogenicdeadfrost/quartz.git#v4.4.4 -y
+RUN opam pin add quartz git+https://github.com/cryogenicdeadfrost/quartz.git#v4.4.4.4 -y
 COPY . .
 RUN OCAMLPARAM="_,ccopt=-static" opam exec -- dune build bin/main.exe --profile=release \
  && install -m 755 _build/default/bin/main.exe /tmp/quartz_pages \

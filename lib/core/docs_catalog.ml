@@ -1,4 +1,4 @@
-(* lib/core/docs_catalog.ml — Deep 20-Chapter Engineering Handbook for Quartz v4.4.4
+(* lib/core/docs_catalog.ml — Deep 20-Chapter Engineering Handbook for Quartz v4.4.4.4
    Structured like Nuxt / NestJS / SolidJS docs: categories, prose, API tables,
    runnable OCaml examples, and semantic callouts. Exported to api/docs.json. *)
 
@@ -165,7 +165,7 @@ let page _params =
         code_lang = "text";
         code = Some
 {|my_app/
-├── dune-project          # pins ocaml >= 4.14, dune >= 3.0, quartz >= 4.4.4
+├── dune-project          # pins ocaml >= 4.14, dune >= 3.0, quartz >= 4.4.4.4
 ├── lib/
 │   ├── core/             # pure schemas, state, SQL queries (no Unix deps)
 │   ├── ui/               # shared layout shell, typography, reusable cards
@@ -183,7 +183,7 @@ let page _params =
     category = "Getting Started";
     title = "Installation & Scaffolding";
     badge_txt = "CLI";
-    lead = "Pin Quartz v4.4.4 directly from GitHub with opam and scaffold a working app from 6 built-in templates in under 30 seconds.";
+    lead = "Pin Quartz v4.4.4.4 directly from GitHub with opam and scaffold a working app from 6 built-in templates in under 30 seconds.";
     sections = [
       {
         heading = "Pinning & Building";
@@ -194,7 +194,7 @@ let page _params =
         code_title = Some "Terminal";
         code_lang = "bash";
         code = Some
-{|opam pin add quartz git+https://github.com/cryogenicdeadfrost/quartz.git#v4.4.4 -y
+{|opam pin add quartz git+https://github.com/cryogenicdeadfrost/quartz.git#v4.4.4.4 -y
 opam exec -- dune exec quartz -- templates
 opam exec -- dune exec quartz -- create fullstack-saas ./my-app
 cd my-app && opam exec -- dune build @all && opam exec -- dune runtest|};
@@ -224,7 +224,7 @@ cd my-app && opam exec -- dune build @all && opam exec -- dune runtest|};
 {|open Quartz
 
 let app = App.create ~title:"Acme Control Plane" ~routes:[
-  route ~title:"Home" "/" (fun _ -> h1 [ text "Hello Quartz v4.4.4" ]);
+  route ~title:"Home" "/" (fun _ -> h1 [ text "Hello Quartz v4.4.4.4" ]);
 ] ()
 
 let () =
@@ -247,7 +247,7 @@ let () =
         callout = Some {
           kind = "tip";
           title = "CI Reproducibility";
-          body = "Commit your `dune-project` and pin `quartz` to a tagged release (`#v4.4.4`) in GitHub Actions so builds never drift across branches.";
+          body = "Commit your `dune-project` and pin `quartz` to a tagged release (`#v4.4.4.4`) in GitHub Actions so builds never drift across branches.";
         };
       };
     ];
@@ -765,7 +765,7 @@ let () =
   ]);
   ignore (Db_driver.exec db
     (Sql.q "INSERT INTO tasks (title, status) VALUES (?, ?)"
-      [ Sql.Text "Ship v4.4.4"; Sql.Text "done" ]))
+      [ Sql.Text "Ship v4.4.4.4"; Sql.Text "done" ]))
 
 let active () =
   Db_driver.query db
@@ -873,7 +873,7 @@ let required_scopes = [ "read"; "write"; "deploy" ]
 let user_scopes = [ "read"; "deploy" ]
 let missing = Set_ops.difference required_scopes user_scopes
 
-let safe_pattern = Regex_util.escape "v4.4.4 (stable)"
+let safe_pattern = Regex_util.escape "v4.4.4.4 (stable)"
 
 let bus : string Emitter.t = Emitter.create ()
 let _off = Emitter.on bus (fun msg -> Printf.printf "Event: %s\n" msg)
@@ -1022,7 +1022,7 @@ jobs:
       - uses: ocaml/setup-ocaml@v3
         with:
           ocaml-compiler: 5.2.x
-      - run: opam pin add quartz git+https://github.com/cryogenicdeadfrost/quartz.git#v4.4.4 -y
+      - run: opam pin add quartz git+https://github.com/cryogenicdeadfrost/quartz.git#v4.4.4.4 -y
       - run: opam exec -- dune build @all && opam exec -- dune runtest
       - run: opam exec -- dune exec quartz_pages -- check
       - run: opam exec -- dune exec quartz_pages -- export dist_site --base-path /quartz-pages|};
@@ -1124,14 +1124,14 @@ let handle_tcp_frame app raw_bytes =
     id = "auth-desktop-mobile";
     category = "Tooling & Deployment";
     title = "Auth, Native Desktop & Mobile Apps";
-    badge_txt = "v4.4.4";
+    badge_txt = "v4.4.4.4";
     lead = "Native OS CSPRNG (BCryptGenRandom / getrandom / arc4random_buf), hardened PBKDF2/JWT/PKCE auth, single-exe desktop bundling, and offline-first mobile PWAs or Capacitor bundles.";
     sections = [
       {
         heading = "OS CSPRNG, PBKDF2 Passwords, HS256 JWT & OAuth2 PKCE";
         anchor = "quartz-auth";
         paragraphs = [
-          "Quartz `v4.4.4` backs `Crypto_util.random_bytes` with a native C stub (`quartz_csprng_stubs.c`) calling `BCryptGenRandom` on Windows, `arc4random_buf` on macOS/BSD, and `SYS_getrandom` on Linux. Passwords hash with PBKDF2-HMAC-SHA256 (default `100,000` iterations) and constant-time verification.";
+          "Quartz `v4.4.4.4` backs `Crypto_util.random_bytes` with a native C stub (`quartz_csprng_stubs.c`) calling `BCryptGenRandom` on Windows, `arc4random_buf` on macOS/BSD, and `SYS_getrandom` on Linux. Passwords hash with PBKDF2-HMAC-SHA256 (default `100,000` iterations) and constant-time verification.";
           "For stateless APIs or cookie sessions, sign RFC 7519 HS256 tokens via `Auth.sign_jwt` with `exp`, `nbf`, `iss`, and `aud` claims, attach them via `Auth.set_auth_cookie` (`HttpOnly; SameSite=Lax`), and protect sub-routers with `Auth.require_jwt` (which validates Bearer headers or cookies and injects `x-quartz-sub`).";
         ];
         code_title = Some "Hardened login, HS256 JWT (exp/nbf/iss/aud), and OAuth2 PKCE";

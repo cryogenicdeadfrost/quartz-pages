@@ -1,4 +1,4 @@
-/* public/sandbox-client.js — Quartz v4.3.0 Showcase Client Controller
+/* public/sandbox-client.js — Quartz v4.4.4.4 Showcase Client Controller
    Powers:
    - Ambient cursor orb, subtle 3D card tilt, scroll-reveal observer, live accent themes
    - Portal-mounted Ctrl+K Command Palette with live filtering
@@ -66,7 +66,7 @@
 
   // Detect live OCaml server vs static GitHub Pages Service Worker
   if (isLiveServer) {
-    updateModePill("Mode: Live OCaml Server (v4.4.4)");
+    updateModePill("Mode: Live OCaml Server (v4.4.4.4)");
   } else if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register(SW_URL).then(() => {
       updateModePill("Mode: Static Pages (SW + IndexedDB)");
@@ -556,7 +556,7 @@
       return { status: 401, body: { ok: false, error: "Unauthorized: Bearer token missing", trace } };
     }
     if (path.endsWith("/health")) {
-      return { status: 200, body: { ok: true, runtime: "browser-sandbox-v4.4.4", trace } };
+      return { status: 200, body: { ok: true, runtime: "browser-sandbox-v4.4.4.4", trace } };
     }
     let rows = loadLocalTasks();
     if (path.endsWith("/tasks") && method === "POST") {
@@ -747,7 +747,7 @@
     }
 
     if (ev.target.closest("[data-qp-run-node]")) {
-      const inp = (document.getElementById("qp-node-input") || {}).value || "quartz-v4.4.4";
+      const inp = (document.getElementById("qp-node-input") || {}).value || "quartz-v4.4.4.4";
       const out = document.querySelector("[data-qp-node-out]");
       if (!out) return;
       showToast("Executed Worker SHA-256 call");
@@ -779,7 +779,7 @@
       const prefix = kind === "docs" ? "[docs]" : kind === "feature" ? "[feat]" : kind === "security" ? "[security]" : "[bug]";
       const title = rawTitle ? `${prefix} ${rawTitle}` : `${prefix} ${area}`;
       const label = kind === "docs" ? "documentation" : kind === "feature" ? "enhancement" : "bug";
-      const md = `### Area / Module\n${area}\n\n### Details / Reproduction\n${details}\n\n### Environment\n- Quartz version: v4.4.4\n- Submitted via: quartz-pages /contribute\n`;
+      const md = `### Area / Module\n${area}\n\n### Details / Reproduction\n${details}\n\n### Environment\n- Quartz version: v4.4.4.4\n- Submitted via: quartz-pages /contribute\n`;
       if (ev.target.closest("[data-qp-copy-issue]")) {
         if (navigator.clipboard) navigator.clipboard.writeText(`# ${title}\n\n${md}`).catch(() => {});
         showToast("Copied formatted issue Markdown");

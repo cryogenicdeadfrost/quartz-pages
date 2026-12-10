@@ -7,7 +7,7 @@ open Pages_ui.Site_ui
 let render _params =
   let hero_snip = List.hd Snippet_catalog.catalog in
   let gid = "hero-workbench" in
-  let install_cmd = "opam pin add quartz git+https://github.com/cryogenicdeadfrost/quartz.git#v4.4.4 -y" in
+  let install_cmd = "opam pin add quartz git+https://github.com/cryogenicdeadfrost/quartz.git#v4.4.4.4 -y" in
   let rendered_preview =
     div
       ~attrs:[ Dom.attr "data-qp-hero-live" "1" ]
@@ -69,7 +69,7 @@ let render _params =
             cta_link ~href:(Site_config.href "/contribute") ~bg_c:surface_card ~fg_c:sea_green ~border_c:indigo_border "Contribute";
           ];
           div ~style:Style.[ flex_row; items_center; gap 10; px 12; py 9; rounded_lg; bg surface_card; border ~width:1 ~color:indigo_border () ] [
-            code ~style:Style.[ text_xs; color sea_green; flex_1 ] [ text "$ opam pin add quartz .../quartz.git#v4.4.4 -y" ];
+            code ~style:Style.[ text_xs; color sea_green; flex_1 ] [ text "$ opam pin add quartz .../quartz.git#v4.4.4.4 -y" ];
             Dom.button
               ~attrs:[ Dom.attr "type" "button"; Dom.attr "data-qp-copy" install_cmd ]
               ~style:Style.[ px 10; py 4; rounded_md; bg surface_elev; color Palette.slate_200; border ~width:1 ~color:indigo_border (); text_xs; bold; cursor_pointer ]
